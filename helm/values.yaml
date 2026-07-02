@@ -1,4 +1,4 @@
 image:
-  repository: endatix.azurecr.io/api-contracts
+  repository: ghcr.io/endatix/api-contracts
   pullPolicy: IfNotPresent
   tag: ""

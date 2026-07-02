@@ -108,13 +108,12 @@ The build is driven by a custom Gradle plugin (`endatix.openapi-codegen`) define
 
 ## CI/CD
 
-The GitHub Actions workflows:
+Single workflow: **`.github/workflows/ci.yml`** (trunk-based, one job, least privilege — same pattern as `endatix-relay`):
 
-**`.github/workflows/publish-gradle.yml`** (main pipeline):
-1. **`build` job** — runs inside the `endatix-contract-builder` container on every push/PR to `main`. Uses GitVersion for semantic versioning. Runs `./gradlew build` and `./gradlew publishAll` (main only).
-2. **`release` job** — runs on plain `ubuntu-latest` after `build`, on `main` only. Builds and pushes Docker image + Helm chart to ACR, creates GitHub Release.
+1. **Every PR + push to `main`**: `./gradlew build` (validate specs + generate + compile + pack) and a validation `docker build` of the Swagger UI hosting image. Job token is read-only; secrets come from Infisical via OIDC.
+2. **Release (`main` only)**: semantic-release (`.releaserc.yaml`, Conventional Commits) computes the version, then `scripts/release-prepare.sh` repacks everything at that version and `scripts/release-publish.sh` pushes **all artifacts to GitHub Packages** using the job token as the single credential: NuGet → `nuget.pkg.github.com/endatix`, `@endatix/api-client` → `npm.pkg.github.com`, Docker image → `ghcr.io/endatix/api-contracts`, Helm chart → `oci://ghcr.io/endatix/charts`. GitHub Release is created with a short-lived GitHub App token. Note: NuGet/npm *downloads* from GitHub Packages require a PAT with `read:packages` even for public packages.
 
-**`.github/workflows/publish-builder-image.yml`** — builds and publishes the `endatix-contract-builder` Docker image to `endatix.azurecr.io`.
+See `ARCHITECTURE.md` → CI/CD for the published-packages table and required secrets.
 
 ## Modification Guidelines
 

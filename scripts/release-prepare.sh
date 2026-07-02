@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# semantic-release prepareCmd: rebuild every artifact stamped with the release version.
+#
+# Usage: scripts/release-prepare.sh <version>
+# Expects: DOCKER_IMAGE env var (e.g. ghcr.io/endatix/api-contracts)
+set -euo pipefail
+
+VERSION="${1:?usage: release-prepare.sh <version>}"
+: "${DOCKER_IMAGE:?DOCKER_IMAGE env var is required}"
+
+echo "──── Repacking all packages at version ${VERSION} ────"
+# Regenerates code and packs:
+#   build/packages/nuget/*.nupkg   (.NET server contract + client)
+#   build/packages/npm/*.tgz       (TypeScript client, version stamped by npmVersion task)
+./gradlew build -Pversion="${VERSION}" --no-daemon --console=plain
+
+echo "──── Building Docker image ${DOCKER_IMAGE}:${VERSION} ────"
+docker build \
+  -t "${DOCKER_IMAGE}:${VERSION}" \
+  -t "${DOCKER_IMAGE}:latest" \
+  -f Dockerfile .
+
+echo "──── Packaging Helm chart at version ${VERSION} ────"
+# Chart version == app version == Docker image tag: the deployment template
+# defaults the image tag to .Chart.Version, so everything stays in lockstep.
+helm package helm \
+  --destination build/packages/helm \
+  --version "${VERSION}" \
+  --app-version "${VERSION}"

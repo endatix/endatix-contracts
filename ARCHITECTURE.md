@@ -25,6 +25,12 @@ The custom plugin lives in [`buildSrc/`](buildSrc/) and is implemented in plain 
 │       ├── ProjectCoords.java              ← Path → (lang, role, api) parser
 │       └── Defaults.java                   ← Per-language config-option defaults
 │
+├── .github/workflows/ci.yml                ← Build, Validate & Release pipeline
+├── .releaserc.yaml                         ← semantic-release config (versioning + publish)
+├── scripts/
+│   ├── release-prepare.sh                  ← repack all artifacts at the release version
+│   └── release-publish.sh                  ← push NuGet + npm + Docker image
+│
 ├── specifications/                         ← All API specifications
 │   ├── endatix-api.yaml                    ← Active OpenAPI YAML spec
 │   └── common/                             ← Shared $ref components
@@ -316,55 +322,78 @@ Each .NET leaf is self-contained. The plugin registers `dotnetBuild`, `dotnetPac
 
 ## Docker & Helm
 
-The Docker image and Helm chart are built **directly by the CI pipeline** as plain shell steps, not by Gradle:
+The Swagger UI spec-hosting image (`Dockerfile`) and the Helm chart (`helm/`) are built **directly by the CI pipeline** as plain shell steps, not by Gradle:
 
 ```bash
-docker build -t endatix.azurecr.io/api-contracts:${VERSION} -f Dockerfile .
-helm package helm --destination build/helm --version ${VERSION}
+docker build -t ghcr.io/endatix/api-contracts:${VERSION} -f Dockerfile .
+helm package helm --destination build/packages/helm --version ${VERSION} --app-version ${VERSION}
 ```
 
-This keeps Gradle focused on the codegen/compile/package pipeline and avoids reinventing the wheel for these two simple commands. See `.github/workflows/publish-gradle.yml`.
+This keeps Gradle focused on the codegen/compile/package pipeline. The chart's deployment template defaults the image tag to `.Chart.Version`, so chart version and image tag stay in lockstep — both are pushed to GHCR (`ghcr.io/endatix/api-contracts` and `oci://ghcr.io/endatix/charts/endatix-contracts`).
 
 ## CI/CD
 
-Workflow: [`.github/workflows/publish-gradle.yml`](.github/workflows/publish-gradle.yml).
+Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — trunk-based, single job, least privilege (same pattern as `endatix-relay`).
 
-### Build (every push/PR)
-1. Runs inside the `endatix-contract-builder` container image (JDK 21, .NET 8, Gradle pre-installed).
-2. **Versioning**: GitVersion 6.4 from `VersionConfig.yml`.
-   - Tags `v*` → tag version
-   - `main` → `MAJOR.MINOR.PATCH`
-   - PRs → `MAJOR.MINOR.PATCH-dev.pr{N}.{run}.{attempt}`
-3. NuGet auth to Azure Artifacts.
-4. npm auth written to `~/.npmrc` (using `NUGET_API_KEY` secret, which doubles as the npm PAT).
-5. `./gradlew build -Pversion="${VERSION}"`.
+### Every PR + push to `main`
+1. `./gradlew build` — validates all OpenAPI specs, generates all code (C# server/client + TypeScript), compiles, and packs `.nupkg`/`.tgz` artifacts (JDK 21 + .NET 8 SDK on the runner; Node is provisioned by the Gradle node plugin).
+2. `docker build` — validates the Swagger UI hosting image (no push).
 
-### Release (merge to `main` only)
-1. `./gradlew publishAll` — pushes NuGet, Kotlin Maven, and npm packages.
-2. `docker build` and `helm package` (run as shell steps on a plain runner).
-3. Docker + Helm push to `endatix.azurecr.io`.
-4. GitHub Release.
+The job's `GITHUB_TOKEN` is read-only for repo contents; secrets come from Infisical via OIDC.
 
-### Builder Image
-
-A separate workflow (`.github/workflows/publish-builder-image.yml`) builds and publishes the `endatix-contract-builder` Docker image to `endatix.azurecr.io`. This image is used as the container for the main build job.
-
-> **Note:** The `endatix-contract-builder` image does **not** need Node.js pre-installed. Node is downloaded automatically by the `com.github.node-gradle.node` Gradle plugin at build time and cached in the Gradle user home.
+### Release (push to `main` only)
+[semantic-release](https://semantic-release.gitbook.io) (config: [`.releaserc.yaml`](.releaserc.yaml)) computes the next version from Conventional Commits, then:
+1. **prepare** — [`scripts/release-prepare.sh`](scripts/release-prepare.sh): `./gradlew build -Pversion=<next>` (repacks all packages with the release version), `docker build` tagged `<next>` and `latest`, and `helm package` at chart/app version `<next>`.
+2. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`.
+3. **GitHub Release** — tag + release notes, written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
 
 ### Published Packages
 
-| Package                                                  | Feed |
-|----------------------------------------------------------|------|
-| `Endatix.Cloud.Endatix.Api.Server.Contract` (NuGet)      | Azure Artifacts `Endatix.NuGet` |
-| `Endatix.Cloud.Endatix.Api.Client` (NuGet)               | Azure Artifacts `Endatix.NuGet` |
-| `com.endatix.cloud:endatix-api-client` (Maven)           | Azure Artifacts Maven |
-| `com.endatix.cloud:endatix-api-server-contract` (Maven)  | Azure Artifacts Maven |
-| `@endatix/endatix-api-client` (npm)                      | Azure Artifacts `Endatix.NuGet` (npm) |
+All packages live in **GitHub Packages** under the `endatix` org:
+
+| Package                                   | Registry |
+|-------------------------------------------|----------|
+| `Endatix.Api.Server.Contract` (NuGet)     | `nuget.pkg.github.com/endatix` |
+| `Endatix.Api.Client` (NuGet)              | `nuget.pkg.github.com/endatix` |
+| `@endatix/api-client` (npm)               | `npm.pkg.github.com` |
+| `ghcr.io/endatix/api-contracts` (Docker)  | GitHub Container Registry |
+| `oci://ghcr.io/endatix/charts/endatix-contracts` (Helm) | GitHub Container Registry (OCI) |
+
+### Consuming the packages
+
+GHCR images/charts are anonymously pullable when public. **NuGet and npm downloads require auth even for public packages** — consumers need a PAT with `read:packages` (inside GitHub Actions, `GITHUB_TOKEN` works):
+
+```xml
+<!-- nuget.config -->
+<packageSources>
+  <add key="endatix-github" value="https://nuget.pkg.github.com/endatix/index.json" />
+</packageSources>
+<packageSourceCredentials>
+  <endatix-github>
+    <add key="Username" value="YOUR_GITHUB_USERNAME" />
+    <add key="ClearTextPassword" value="YOUR_PAT_WITH_READ_PACKAGES" />
+  </endatix-github>
+</packageSourceCredentials>
+```
+
+```ini
+# ~/.npmrc
+@endatix:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_PAT_WITH_READ_PACKAGES
+```
+
+### Required secrets (Infisical project `github-actions-for-endatix`)
+
+| Secret | Used for |
+|--------|----------|
+| `ENDATIX_PROJECT_AUTOMATIONS_APP_ID` / `ENDATIX_PROJECT_AUTOMATIONS_PRIVATE_KEY` | GitHub App token for tags/releases |
+
+All package pushes use the workflow's own `GITHUB_TOKEN` — no registry secrets needed.
 
 ### Versioning
 
-`VersionConfig.yml` uses Conventional Commits:
-- **Major**: breaking change (`feat!:` or `BREAKING CHANGE:`)
+Conventional Commits drive semantic-release:
+- **Major**: breaking change (`feat!:` or `BREAKING CHANGE:` footer)
 - **Minor**: `feat:`
 - **Patch**: `fix:`, `perf:`, `refactor:`, `revert:`, `style:`
 
@@ -397,7 +426,7 @@ Defined in [`buildSrc/.../Defaults.java`](buildSrc/src/main/java/com/endatix/gra
 
 ## Build Validation Docker Image
 
-`Dockerfile.build` provides a self-contained environment with all build tools pre-installed (JDK 21, .NET 8 SDK). It's intended for local validation and CI — no need to install anything on the host machine except Docker.
+`Dockerfile.build` provides a self-contained environment with all build tools pre-installed (JDK 21, .NET 8 SDK). It's intended for local validation — no need to install anything on the host machine except Docker. (CI installs its tools directly via `setup-java`/`setup-dotnet`; it does not use this image.)
 
 > Node.js is intentionally **excluded** from this image. The `com.github.node-gradle.node` Gradle plugin downloads Node automatically. If you need to run npm commands manually inside the container, install Node from the shell.
 
