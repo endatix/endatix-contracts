@@ -76,12 +76,11 @@ public class OpenApiCodegenPlugin implements Plugin<Project> {
             return;
         }
 
-        Provider<String> specPath = ext.getSpec().map(name ->
-                new File(project.getRootDir(), "specifications/" + name)
-                        .getAbsolutePath());
+        Provider<File> specFile = ext.getSpec().map(name ->
+                new File(project.getRootDir(), "specifications/" + name));
 
-        registerValidate(project, specPath);
-        TaskProvider<GenerateTask> generate = registerGenerate(project, coords, ext, specPath);
+        registerValidate(project, specFile);
+        TaskProvider<GenerateTask> generate = registerGenerate(project, coords, ext, specFile);
 
         if ("kotlin".equals(coords.lang)) {
             wireKotlin(project, coords, generate);
@@ -94,23 +93,23 @@ public class OpenApiCodegenPlugin implements Plugin<Project> {
 
     // ────────────────────────────── tasks ──────────────────────────────
 
-    private void registerValidate(Project project, Provider<String> specPath) {
+    private void registerValidate(Project project, Provider<File> specFile) {
         project.getTasks().register("validate", ValidateTask.class, task -> {
             task.setGroup(GROUP);
             task.setDescription("Validate the OpenAPI specification");
-            task.getInputSpec().set(specPath);
+            task.getInputSpec().fileProvider(specFile);
         });
     }
 
     private TaskProvider<GenerateTask> registerGenerate(Project project, ProjectCoords c,
                                                         OpenApiCodegenExtension ext,
-                                                        Provider<String> specPath) {
+                                                        Provider<File> specFile) {
         return project.getTasks().register("generate", GenerateTask.class, task -> {
             task.setGroup(GROUP);
             task.setDescription("Generate " + describe(c) + " for " + c.cap + " API");
             task.getGeneratorName().set(generatorName(c));
-            task.getInputSpec().set(specPath);
-            task.getOutputDir().set(outputDir(project, c).map(d -> d.getAbsolutePath()));
+            task.getInputSpec().fileProvider(specFile);
+            task.getOutputDir().fileProvider(outputDir(project, c));
 
             String defApi   = defaultApiPackage(c);
             String defModel = defaultModelPackage(c);

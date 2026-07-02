@@ -40,6 +40,12 @@ final class Defaults {
         Map<String, String> ds = new LinkedHashMap<>();
         ds.put("aspnetCoreVersion",      "8.0");
         ds.put("buildTarget",            "library");
+        // Contract controllers must be abstract (compile-time enforcement for
+        // implementers). Pin explicitly: openapi-generator 7.20+ no longer
+        // derives these from buildTarget=library and would otherwise emit
+        // virtual methods with TODO stub bodies.
+        ds.put("classModifier",          "abstract");
+        ds.put("operationModifier",      "abstract");
         ds.put("enumNameSuffix",         "");
         ds.put("enumValueSuffix",        "");
         ds.put("nullableReferenceTypes", "false");

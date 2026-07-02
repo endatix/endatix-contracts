@@ -3,7 +3,7 @@ kotlin       = "2.3.20"
 spring-boot  = "3.5.9"
 jackson      = "2.20.0"
 okhttp       = "5.1.0"
-openapi-gen  = "7.19.0"
+openapi-gen  = "7.23.0"
 node-gradle  = "7.1.0"
 
 [plugins]
