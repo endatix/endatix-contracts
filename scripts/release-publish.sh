@@ -20,7 +20,9 @@ VERSION="${1:?usage: release-publish.sh <version>}"
 : "${GH_PACKAGES_TOKEN:?GH_PACKAGES_TOKEN env var is required}"
 
 echo "──── Pushing NuGet packages to ${NUGET_SOURCE} ────"
-dotnet nuget push "build/packages/nuget/*.nupkg" \
+# Globs are pinned to the release version: release-prepare.sh cleans the output
+# dirs, but never trust a wildcard not to pick up a stale artifact.
+dotnet nuget push "build/packages/nuget/*.${VERSION}.nupkg" \
   -k "$GH_PACKAGES_TOKEN" \
   -s "$NUGET_SOURCE" \
   --skip-duplicate
@@ -29,7 +31,7 @@ echo "──── Publishing npm package(s) to npm.pkg.github.com ────"
 # Auth goes to the user npmrc, never committed. The registry comes from the
 # package's publishConfig (see typescript/client/*/package.json).
 echo "//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}" >> ~/.npmrc
-for tarball in build/packages/npm/*.tgz; do
+for tarball in build/packages/npm/*-"${VERSION}".tgz; do
   npm publish "$tarball"
 done
 
