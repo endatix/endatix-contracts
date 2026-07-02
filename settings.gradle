@@ -1,0 +1,21 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = "endatix-contracts"
+
+// ── .NET subprojects (generation config only, no compilation) ──────────────
+include("dotnet:client:endatix")
+include("dotnet:server:endatix")
+
+// ── TypeScript subprojects (Orval client SDKs) ────────────────────────────
+include("typescript:client:endatix")

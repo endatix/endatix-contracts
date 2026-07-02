@@ -1,0 +1,4 @@
+
+plugins { id 'endatix.openapi-codegen' }
+
+openapi.reservedWordsMappings.set([off: 'Off'])

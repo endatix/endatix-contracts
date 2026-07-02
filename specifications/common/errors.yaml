@@ -1,0 +1,19 @@
+openapi: 3.1.1
+info:
+  title: Common Error Schemas
+  version: 1.0.0
+
+components:
+  schemas:
+    ServerErrorResponse:
+      type: object
+      properties:
+        errorCode:
+          type: integer
+          description: 'A code representing the error that occurred. This can be used for programmatic error handling.'
+        errorMessage:
+          type: string
+          description: 'A human-readable message providing more details about the error.'
+        requestId:
+          type: string
+          description: 'A unique identifier for the request that resulted in the error. This can be useful for troubleshooting and support.'

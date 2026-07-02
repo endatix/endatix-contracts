@@ -1,0 +1,109 @@
+import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
+import org.openapitools.generator.gradle.plugin.tasks.ValidateTask
+
+plugins {
+    id 'base'
+    // Declared at root so all subprojects share the same plugin classpath.
+    // Leaf subprojects opt-in via their own `plugins { alias ... }` block.
+    alias libs.plugins.kotlin.jvm         apply false
+    alias libs.plugins.kotlin.spring      apply false
+    alias libs.plugins.spring.boot.plugin apply false
+}
+
+// Note: org.openapi.generator is not applied here. Its task types
+// (GenerateTask / ValidateTask) come from buildSrc's classpath, where the
+// `endatix.openapi-codegen` convention plugin is defined.
+//
+// Each leaf project (e.g. :dotnet:server:endatix) applies the convention
+// plugin and exposes per-leaf `validate` and `generate` tasks.
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Aggregate Tasks — collect leaf-level validate/generate tasks across projects
+// ═══════════════════════════════════════════════════════════════════════════
+
+def collectTasks = { Class<? extends Task> type, Closure pred ->
+    provider {
+        def all = []
+        rootProject.allprojects.each { p ->
+            all.addAll(p.tasks.withType(type).matching(pred))
+        }
+        all
+    }
+}
+
+tasks.register("validateAllSpecs") {
+    group = "verification"
+    description = "Validates all OpenAPI specifications"
+    dependsOn(collectTasks(ValidateTask) { true })
+}
+
+tasks.register("generateAllKotlin") {
+    group = "openapi"
+    description = "Generate all Kotlin code (clients + servers)"
+    dependsOn(collectTasks(GenerateTask) { it.project.path.startsWith(':kotlin:') })
+}
+
+tasks.register("generateAllNetcore") {
+    group = "openapi"
+    description = "Generate all .NET code (servers + clients)"
+    dependsOn(collectTasks(GenerateTask) { it.project.path.startsWith(':dotnet:') })
+}
+
+tasks.register("generateAllTypescript") {
+    group = "openapi"
+    description = "Generate all TypeScript clients (Orval)"
+    def tsLeaves = subprojects.findAll { it.path.startsWith(":typescript:") && it.path.split(":").size() == 4 }
+    dependsOn(tsLeaves.collect { "${it.path}:generate" })
+}
+
+tasks.register("generateAll") {
+    group = "openapi"
+    description = "Generate all code from OpenAPI specs"
+    dependsOn(collectTasks(GenerateTask) { true })
+    dependsOn("generateAllTypescript")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════
+// Root lifecycle wiring — `./gradlew build` does everything
+// ═══════════════════════════════════════════════════════════════════════════
+
+def packagesNuGetDir = layout.buildDirectory.dir("packages/nuget").get().asFile.path
+
+// Collect all .NET leaf subprojects (4-segment paths under :dotnet:)
+def dotnetLeaves = subprojects.findAll { it.path.startsWith(":dotnet:") && it.path.split(":").size() == 4 }
+// Collect all Kotlin leaf subprojects
+def kotlinLeaves = subprojects.findAll { it.path.startsWith(":kotlin:") && it.path.split(":").size() == 4 }
+// Collect all TypeScript leaf subprojects
+def typescriptLeaves = subprojects.findAll { it.path.startsWith(":typescript:") && it.path.split(":").size() == 4 }
+
+tasks.named("assemble") {
+    // .NET leaves: each has its own dotnetPack task via the convention plugin
+    dependsOn(dotnetLeaves.collect { "${it.path}:dotnetPack" })
+    // Kotlin leaves
+    dependsOn(kotlinLeaves.collect { "${it.path}:build" })
+    // TypeScript leaves
+    dependsOn(typescriptLeaves.collect { "${it.path}:npmPack" })
+}
+
+tasks.named("check") {
+    dependsOn("validateAllSpecs")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Publishing (CI only)
+// ═══════════════════════════════════════════════════════════════════════════
+
+tasks.register("publishNuGet") {
+    group = "publish"
+    description = "Push all NuGet packages to Azure Artifacts"
+    dependsOn(dotnetLeaves.collect { "${it.path}:dotnetPublish" })
+}
+
+tasks.register("publishAll") {
+    group = "publish"
+    description = "Publish all packages (NuGet + Kotlin + npm)"
+    dependsOn("publishNuGet")
+    dependsOn(kotlinLeaves.collect { "${it.path}:publish" })
+    dependsOn(typescriptLeaves.collect { "${it.path}:npmPublish" })
+}

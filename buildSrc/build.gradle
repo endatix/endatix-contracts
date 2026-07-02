@@ -1,0 +1,24 @@
+plugins {
+    id 'java-gradle-plugin'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    implementation libs.openapi.generator
+    implementation libs.node.gradle.plugin
+}
+
+gradlePlugin {
+    plugins {
+        openapiCodegen {
+            id = 'endatix.openapi-codegen'
+            implementationClass = 'com.endatix.gradle.OpenApiCodegenPlugin'
+        }
+    }
+}
+

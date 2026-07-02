@@ -1,0 +1,54 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# Build validation image for Endatix.Contract
+#
+# Contains all tools needed to run `./gradlew build` end-to-end:
+#   JDK 21, .NET 8 SDK, Gradle wrapper.
+#
+# Usage:
+#   docker build -f Dockerfile.build -t endatix-contract-builder .
+#   docker run --rm endatix-contract-builder ./gradlew build
+# ═══════════════════════════════════════════════════════════════════════════
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS base
+
+# ── JDK 21 (Eclipse Temurin) ────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        wget apt-transport-https gnupg software-properties-common && \
+    wget -qO- https://packages.adoptium.net/artifactory/api/gpg/key/public | \
+        gpg --dearmor -o /usr/share/keyrings/adoptium.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb $(. /etc/os-release && echo $VERSION_CODENAME) main" \
+        > /etc/apt/sources.list.d/adoptium.list && \
+    apt-get update && apt-get install -y --no-install-recommends temurin-21-jdk && \
+    rm -rf /var/lib/apt/lists/*
+
+# Set JAVA_HOME dynamically (works on amd64 + arm64)
+RUN ln -sfn $(find /usr/lib/jvm -maxdepth 1 -name 'temurin-21*' -type d | head -1) /usr/lib/jvm/temurin-21
+ENV JAVA_HOME=/usr/lib/jvm/temurin-21
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
+
+# ── Project sources ─────────────────────────────────────────────────────
+WORKDIR /workspace
+COPY . .
+RUN chmod +x gradlew scripts/docker-entrypoint.sh
+
+# Set writable home dirs so the image works with arbitrary UID (docker run -u)
+ENV GRADLE_USER_HOME=/workspace/.gradle-home
+ENV DOTNET_CLI_HOME=/workspace/.dotnet-home
+ENV HOME=/workspace/.home
+RUN mkdir -p "${GRADLE_USER_HOME}" "${DOTNET_CLI_HOME}" "${HOME}" && \
+    chmod -R a+rwX "${GRADLE_USER_HOME}" "${DOTNET_CLI_HOME}" "${HOME}"
+
+# Suppress .NET first-run experience and telemetry
+ENV DOTNET_NOLOGO=1
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
+ENV DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+
+# Pre-download Gradle distribution + dependencies (layer cache friendly)
+RUN ./gradlew --no-daemon --console=plain help && \
+    chmod -R a+rwX "${GRADLE_USER_HOME}"
+
+ENTRYPOINT ["scripts/docker-entrypoint.sh"]
+
+# Default: full build without publishing
+CMD ["./gradlew", "build", "--no-daemon", "--console=plain"]
+
