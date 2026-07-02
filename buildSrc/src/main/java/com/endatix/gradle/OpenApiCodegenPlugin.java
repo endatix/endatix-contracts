@@ -241,9 +241,17 @@ public class OpenApiCodegenPlugin implements Plugin<Project> {
             task.dependsOn(dotnetBuild);
             task.doFirst(t -> new File(packagesDir).mkdirs());
             task.setWorkingDir(genDir);
-            task.commandLine("dotnet", "pack", "-c", "Release",
+            java.util.List<String> args = new java.util.ArrayList<>(java.util.List.of(
+                    "dotnet", "pack", "-c", "Release",
                     "--no-build", "--output", packagesDir,
-                    "-p:PackageVersion=" + project.getVersion());
+                    "-p:PackageVersion=" + project.getVersion()));
+            // RepositoryUrl links the package to its GitHub repo on GitHub Packages
+            // (shows it on the repo's Packages page). Set in gradle.properties.
+            Object repoUrl = project.findProperty("repositoryUrl");
+            if (repoUrl != null && !repoUrl.toString().isBlank()) {
+                args.add("-p:RepositoryUrl=" + repoUrl);
+            }
+            task.setCommandLine(args);
         });
 
         // dotnetPublish: push .nupkg to Azure Artifacts

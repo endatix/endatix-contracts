@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# semantic-release publishCmd: push every artifact produced by release-prepare.sh.
+# All artifacts go to GitHub Packages — one registry, one credential.
+#
+# Usage: scripts/release-publish.sh <version>
+# Expects env vars:
+#   NUGET_SOURCE   GitHub NuGet feed (e.g. https://nuget.pkg.github.com/endatix/index.json)
+#   DOCKER_IMAGE   image name (e.g. ghcr.io/endatix/api-contracts); GHCR docker login done by workflow
+#   HELM_OCI_REPO  OCI repo for charts (e.g. oci://ghcr.io/endatix/charts)
+#   GH_PACKAGES_USER / GH_PACKAGES_TOKEN
+#                  job token with packages:write — used for the NuGet push, npm publish,
+#                  and `helm registry login` (helm does not reuse the Docker credential store)
+set -euo pipefail
+
+VERSION="${1:?usage: release-publish.sh <version>}"
+: "${NUGET_SOURCE:?NUGET_SOURCE env var is required}"
+: "${DOCKER_IMAGE:?DOCKER_IMAGE env var is required}"
+: "${HELM_OCI_REPO:?HELM_OCI_REPO env var is required}"
+: "${GH_PACKAGES_USER:?GH_PACKAGES_USER env var is required}"
+: "${GH_PACKAGES_TOKEN:?GH_PACKAGES_TOKEN env var is required}"
+
+echo "──── Pushing NuGet packages to ${NUGET_SOURCE} ────"
+dotnet nuget push "build/packages/nuget/*.nupkg" \
+  -k "$GH_PACKAGES_TOKEN" \
+  -s "$NUGET_SOURCE" \
+  --skip-duplicate
+
+echo "──── Publishing npm package(s) to npm.pkg.github.com ────"
+# Auth goes to the user npmrc, never committed. The registry comes from the
+# package's publishConfig (see typescript/client/*/package.json).
+echo "//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}" >> ~/.npmrc
+for tarball in build/packages/npm/*.tgz; do
+  npm publish "$tarball"
+done
+
+echo "──── Pushing Docker image ${DOCKER_IMAGE}:${VERSION} ────"
+docker push "${DOCKER_IMAGE}:${VERSION}"
+docker push "${DOCKER_IMAGE}:latest"
+
+echo "──── Pushing Helm chart to ${HELM_OCI_REPO} ────"
+echo "$GH_PACKAGES_TOKEN" | helm registry login ghcr.io --username "$GH_PACKAGES_USER" --password-stdin
+helm push "build/packages/helm/endatix-contracts-${VERSION}.tgz" "$HELM_OCI_REPO"

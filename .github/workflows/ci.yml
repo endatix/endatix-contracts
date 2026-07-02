@@ -1,0 +1,130 @@
+name: Build, Validate & Release
+
+# Trunk-based. ONE job, ONE checkout, AND least privilege (same pattern as endatix-relay):
+#   • PR to main → validate specs + generate + compile + pack + docker build   (job token is read-only)
+#   • push main  → all of the above, then semantic-release versions → repack → publish.
+#
+# ALL artifacts go to GitHub Packages — one registry, one credential (the job token's
+# packages:write scope; package-registry-only, no repo write):
+#   - NuGet packages  → nuget.pkg.github.com   (Endatix.Api.Server.Contract, Endatix.Api.Client)
+#   - npm package     → npm.pkg.github.com     (@endatix/api-client)
+#   - Docker image    → ghcr.io                (Swagger UI spec hosting)
+#   - Helm chart      → ghcr.io (OCI)
+#   - GitHub release  (notes from conventional commits)
+#
+# NOTE: unlike GHCR images, NuGet/npm downloads from GitHub Packages require auth even for
+# public packages — consumers need a PAT with read:packages (see ARCHITECTURE.md → CI/CD).
+#
+# The job's own GITHUB_TOKEN stays read-only for repo contents. Release writes (tags/releases)
+# use a short-lived GitHub App installation token minted ONLY on main.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Serialize runs per ref so two quick merges to main can't run overlapping releases
+# (which would race on tag creation / registry pushes). Never cancel an in-flight release.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read # release writes come from the App token below, not this token
+  packages: write # GHCR push (package registry only; grants no repo-content write)
+  # id-token grants OIDC federation (NOT repo write); used by Infisical + NuGet trusted publishing.
+  id-token: write # zizmor: ignore[excessive-permissions]
+
+env:
+  DOCKER_IMAGE: ghcr.io/endatix/api-contracts
+  HELM_OCI_REPO: oci://ghcr.io/endatix/charts
+
+jobs:
+  pipeline:
+    name: Build, Validate & Release
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+    steps:
+      - name: 🔍 Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0 # semantic-release needs full history + tags
+          persist-credentials: false # release uses the App token (env), not the git credential
+
+      - name: 🔐 Fetch secrets (Infisical, OIDC)
+        uses: Infisical/secrets-action@03d3fa38607956c493f53c6633f94006a13c47ae # v1.0.7
+        with:
+          method: "oidc"
+          env-slug: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+          project-slug: "github-actions-for-endatix"
+          identity-id: "403af1ed-7046-480f-a100-c4482b8a89ac"
+          recursive: true
+
+      - name: ☕ Setup JDK 21 (Gradle)
+        uses: actions/setup-java@1bcf9fb12cf4aa7d266a90ae39939e61372fe520 # v5.4.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: 📦 Setup .NET
+        uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2 # v5.3.0
+        with:
+          dotnet-version: "8.x" # generated contracts target net8.0
+
+      # Validates every OpenAPI spec, generates all code (C# server/client + TS via Orval),
+      # compiles it, and packs .nupkg / .tgz artifacts. Node is provisioned by the Gradle
+      # node plugin — no setup-node needed for the build itself.
+      - name: 🏗️ Gradle build (validate + generate + compile + pack)
+        run: ./gradlew build --no-daemon --console=plain
+
+      # Validate the Swagger UI hosting image on every run; pushed only during release.
+      - name: 🐳 Docker build (spec hosting image)
+        run: docker build -t "$DOCKER_IMAGE:ci" -f Dockerfile .
+
+      # ----- Release (main only) -----
+      - name: 🔑 Endatix Automations APP token (GitHub App)
+        if: github.ref_name == 'main'
+        id: app-token
+        uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1
+        with:
+          # App id + private key are injected by the Infisical step above.
+          app-id: ${{ env.ENDATIX_PROJECT_AUTOMATIONS_APP_ID }}
+          private-key: ${{ env.ENDATIX_PROJECT_AUTOMATIONS_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }} # scope the token to THIS repo only
+
+      - name: 📦 Setup Node (semantic-release + npm publish)
+        if: github.ref_name == 'main'
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "lts/*"
+
+      - name: 🐳 GHCR login
+        if: github.ref_name == 'main'
+        uses: docker/login-action@c99871dec2022cc055c062a10cc1a1310835ceb4 # v4.3.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }} # packages:write is the only write scope on this token
+
+      - name: 🚀 Semantic Release
+        if: github.ref_name == 'main'
+        uses: cycjimmy/semantic-release-action@ba330626c4750c19d8299de843f05c7aa5574f62 # v5.0.2
+        with:
+          semantic_version: 24
+          extra_plugins: |
+            conventional-changelog-conventionalcommits@8
+            @semantic-release/exec@6
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }} # App token, not the read-only job token
+          DOCKER_IMAGE: ${{ env.DOCKER_IMAGE }}
+          HELM_OCI_REPO: ${{ env.HELM_OCI_REPO }}
+          NUGET_SOURCE: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+          # One credential for every package push (NuGet, npm, docker/helm login):
+          # the job token's packages:write — package-registry-only, no repo write.
+          GH_PACKAGES_USER: ${{ github.actor }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}

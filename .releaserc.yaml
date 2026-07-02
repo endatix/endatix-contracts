@@ -1,0 +1,13 @@
+branches:
+  - main
+plugins:
+  - - "@semantic-release/commit-analyzer"
+    - preset: conventionalcommits
+  - - "@semantic-release/release-notes-generator"
+    - preset: conventionalcommits
+  - - "@semantic-release/exec"
+    # Build/validation run as workflow steps (they gate every PR + main run); semantic-release
+    # runs on main only and owns versioning → repack with the release version → publish.
+    - prepareCmd: "scripts/release-prepare.sh ${nextRelease.version}"
+      publishCmd: "scripts/release-publish.sh ${nextRelease.version}"
+  - "@semantic-release/github"
