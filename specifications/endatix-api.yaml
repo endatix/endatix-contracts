@@ -17,7 +17,7 @@ paths:
         - Users
       summary: Cancel a pending user invite
       description: Cancels a pending invitation for a tenant user by user ID.
-      operationId: EndatixApiEndpointsUsersCancelUserInvite
+      operationId: usersCancelUserInvite
       parameters:
         - name: userId
           in: path
@@ -26,6 +26,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
           example: 1
       responses:
         '200':
@@ -60,7 +62,7 @@ paths:
       description: >-
         Gets a single user for the current tenant, including assigned role
         names.
-      operationId: EndatixApiEndpointsUsersGetById
+      operationId: usersGetById
       parameters:
         - name: userId
           in: path
@@ -69,6 +71,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
           example: 1507759960832868400
       responses:
         '200':
@@ -102,7 +106,7 @@ paths:
       description: >-
         Removes the user's access to the current tenant without deleting their
         global identity.
-      operationId: EndatixApiEndpointsUsersRemoveUserAccess
+      operationId: usersRemoveUserAccess
       parameters:
         - name: userId
           in: path
@@ -110,6 +114,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
           example: 1
       responses:
         '200':
@@ -142,7 +148,7 @@ paths:
         - Users
       summary: Get roles assigned to a user
       description: Retrieves all roles assigned to the specified user. Admin-only access.
-      operationId: EndatixApiEndpointsUsersGetUserRoles
+      operationId: usersGetUserRoles
       parameters:
         - name: userId
           in: path
@@ -151,6 +157,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Roles retrieved successfully.
@@ -177,7 +185,7 @@ paths:
         - Users
       summary: Replace user roles
       description: Replaces the user's editable tenant role set in one atomic operation.
-      operationId: EndatixApiEndpointsUsersReplaceUserRoles
+      operationId: usersReplaceUserRoles
       parameters:
         - name: userId
           in: path
@@ -186,6 +194,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: ReplaceUserRolesRequest
         description: ''
@@ -222,7 +232,7 @@ paths:
       description: >-
         Creates or reattaches a tenant user and sends an activation email when
         needed.
-      operationId: EndatixApiEndpointsUsersInviteUser
+      operationId: usersInviteUser
       requestBody:
         x-name: InviteUserRequest
         description: ''
@@ -256,7 +266,7 @@ paths:
         - Users
       summary: List users
       description: Lists all users for the current tenant. Multi-tenancy is assumed.
-      operationId: EndatixApiEndpointsUsersList
+      operationId: usersList
       parameters:
         - name: page
           in: query
@@ -320,7 +330,7 @@ paths:
         - Users
       summary: Lock out user
       description: Locally blocks the user from authorizing in the current tenant.
-      operationId: EndatixApiEndpointsUsersLockoutUser
+      operationId: usersLockoutUser
       parameters:
         - name: userId
           in: path
@@ -328,6 +338,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
           example: 1
       responses:
         '200':
@@ -360,7 +372,7 @@ paths:
         - Users
       summary: Resend user invite email
       description: Resends the activation invitation email to a pending user.
-      operationId: EndatixApiEndpointsUsersResendUserInvitation
+      operationId: usersResendUserInvitation
       parameters:
         - name: userId
           in: path
@@ -368,6 +380,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
           example: 1
       responses:
         '200':
@@ -400,7 +414,7 @@ paths:
         - Users
       summary: Unlock user
       description: Clears the user's local lockout in the current tenant.
-      operationId: EndatixApiEndpointsUsersUnlockUser
+      operationId: usersUnlockUser
       parameters:
         - name: userId
           in: path
@@ -408,6 +422,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
           example: 1
       responses:
         '200':
@@ -440,7 +456,7 @@ paths:
         - Themes
       summary: Create a new theme
       description: Creates a new theme with the provided data.
-      operationId: EndatixApiEndpointsThemesCreate
+      operationId: themesCreate
       requestBody:
         x-name: CreateRequest
         description: ''
@@ -470,7 +486,7 @@ paths:
         - Themes
       summary: List themes
       description: Lists all themes with optional pagination and filtering.
-      operationId: EndatixApiEndpointsThemesList
+      operationId: themesList
       parameters:
         - name: page
           in: query
@@ -519,7 +535,7 @@ paths:
         - Themes
       summary: Delete a theme
       description: Deletes a theme by its ID.
-      operationId: EndatixApiEndpointsThemesDelete
+      operationId: themesDelete
       parameters:
         - name: themeId
           in: path
@@ -528,6 +544,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Success
@@ -550,7 +568,7 @@ paths:
         - Themes
       summary: Get a theme by ID
       description: Gets a theme by its ID.
-      operationId: EndatixApiEndpointsThemesGetById
+      operationId: themesGetById
       parameters:
         - name: themeId
           in: path
@@ -559,6 +577,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Theme retrieved successfully.
@@ -581,7 +601,7 @@ paths:
         - Themes
       summary: Partially update a theme
       description: Updates specific fields of a theme as provided in the request.
-      operationId: EndatixApiEndpointsThemesPartialUpdate
+      operationId: themesPartialUpdate
       parameters:
         - name: themeId
           in: path
@@ -590,6 +610,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: PartialUpdateRequest
         description: ''
@@ -621,7 +643,7 @@ paths:
         - Themes
       summary: Update a theme
       description: Updates a theme with the provided data.
-      operationId: EndatixApiEndpointsThemesUpdate
+      operationId: themesUpdate
       parameters:
         - name: themeId
           in: path
@@ -630,6 +652,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: UpdateRequest
         description: ''
@@ -662,7 +686,7 @@ paths:
         - Tenant-Settings
       summary: Get tenant settings for the current tenant
       description: Retrieves tenant configuration settings including.
-      operationId: EndatixApiEndpointsTenantSettingsGetTenantSettings
+      operationId: tenantSettingsGetTenantSettings
       responses:
         '200':
           description: Tenant settings retrieved successfully.
@@ -681,7 +705,7 @@ paths:
         - Tenant-Settings
       summary: Partially update tenant settings
       description: Updates selected tenant configuration for the current tenant.
-      operationId: EndatixApiEndpointsTenantSettingsPartialUpdate
+      operationId: tenantSettingsPartialUpdate
       requestBody:
         x-name: PartialUpdateTenantSettingsRequest
         description: ''
@@ -716,7 +740,7 @@ paths:
         - Forms
       summary: Create a new submission
       description: Creates a new form submission.
-      operationId: EndatixApiEndpointsSubmissionsCreate
+      operationId: submissionsCreate
       parameters:
         - name: formId
           in: path
@@ -725,6 +749,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: CreateSubmissionRequest
         description: ''
@@ -766,7 +792,7 @@ paths:
       description: >-
         Returns all submissions for a form given formId. Includes all Form
         Definitions as well as complete and non-complete responses
-      operationId: EndatixApiEndpointsSubmissionsListByFormId
+      operationId: submissionsListByFormId
       parameters:
         - name: formId
           in: path
@@ -775,6 +801,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: page
           in: query
           description: The number of the page
@@ -826,7 +854,7 @@ paths:
       description: >-
         Creates a temporary signed token for sharing submission access with
         granular permissions
-      operationId: EndatixApiEndpointsSubmissionsCreateAccessToken
+      operationId: submissionsCreateAccessToken
       parameters:
         - name: formId
           in: path
@@ -835,6 +863,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
@@ -842,6 +872,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: CreateAccessTokenRequest
         description: ''
@@ -878,7 +910,7 @@ paths:
       description: >-
         Creates a new form submission with an optional trusted submitter
         profile.
-      operationId: EndatixApiEndpointsSubmissionsCreateOnBehalf
+      operationId: submissionsCreateOnBehalf
       parameters:
         - name: formId
           in: path
@@ -886,6 +918,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: CreateSubmissionOnBehalfRequest
         description: ''
@@ -926,7 +960,7 @@ paths:
         - Forms
       summary: Delete a submission
       description: Deletes a submission.
-      operationId: EndatixApiEndpointsSubmissionsDelete
+      operationId: submissionsDelete
       parameters:
         - name: formId
           in: path
@@ -935,6 +969,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
@@ -942,6 +978,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Success
@@ -966,7 +1004,7 @@ paths:
         - Forms
       summary: Get a single submission
       description: Gets a single submission based of its Id and its respective formId
-      operationId: EndatixApiEndpointsSubmissionsGetById
+      operationId: submissionsGetById
       parameters:
         - name: formId
           in: path
@@ -975,6 +1013,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
@@ -982,6 +1022,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: The Submission was retrieved successfully
@@ -1004,7 +1046,7 @@ paths:
         - Forms
       summary: Update a form submission
       description: Updates a form submission for a given form.
-      operationId: EndatixApiEndpointsSubmissionsPartialUpdate
+      operationId: submissionsPartialUpdate
       parameters:
         - name: formId
           in: path
@@ -1013,6 +1055,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
@@ -1020,6 +1064,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: PartialUpdateSubmissionRequest
         description: ''
@@ -1051,7 +1097,7 @@ paths:
         - Forms
       summary: Update a form submission
       description: Updates a form submission for a given form.
-      operationId: EndatixApiEndpointsSubmissionsUpdate
+      operationId: submissionsUpdate
       parameters:
         - name: formId
           in: path
@@ -1060,6 +1106,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
@@ -1067,6 +1115,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: UpdateSubmissionRequest
         description: ''
@@ -1099,7 +1149,7 @@ paths:
         - Forms
       summary: Export submissions
       description: Export submissions for a given form
-      operationId: EndatixApiEndpointsSubmissionsExport
+      operationId: submissionsExport
       parameters:
         - name: formId
           in: path
@@ -1107,6 +1157,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: ExportRequest
         description: ''
@@ -1137,7 +1189,7 @@ paths:
         - Forms
       summary: Get submission using access token
       description: Retrieves submission data using a short-lived access token
-      operationId: EndatixApiEndpointsSubmissionsGetByAccessToken
+      operationId: submissionsGetByAccessToken
       parameters:
         - name: formId
           in: path
@@ -1146,6 +1198,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: token
           in: path
           required: true
@@ -1170,7 +1224,7 @@ paths:
         - Forms
       summary: Update a form submission by access token
       description: Updates a form submission using a short-lived access token
-      operationId: EndatixApiEndpointsSubmissionsPartialUpdateByAccessToken
+      operationId: submissionsPartialUpdateByAccessToken
       parameters:
         - name: formId
           in: path
@@ -1178,6 +1232,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: token
           in: path
           required: true
@@ -1212,7 +1268,7 @@ paths:
         - Forms
       summary: Get a single submission by token
       description: Gets a single submission based on its token and its respective formId
-      operationId: EndatixApiEndpointsSubmissionsGetByToken
+      operationId: submissionsGetByToken
       parameters:
         - name: formId
           in: path
@@ -1221,6 +1277,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionToken
           in: path
           required: true
@@ -1247,7 +1305,7 @@ paths:
         - Forms
       summary: Update a form submission by token
       description: Updates a form submission for a given form by token.
-      operationId: EndatixApiEndpointsSubmissionsPartialUpdateByToken
+      operationId: submissionsPartialUpdateByToken
       parameters:
         - name: formId
           in: path
@@ -1255,6 +1313,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionToken
           in: path
           required: true
@@ -1291,7 +1351,7 @@ paths:
         - Forms
       summary: Download files for a submission
       description: Downloads use uploaded files for a given submission
-      operationId: EndatixApiEndpointsSubmissionsGetSubmissionFiles
+      operationId: submissionsGetSubmissionFiles
       parameters:
         - name: formId
           in: path
@@ -1299,12 +1359,16 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: GetSubmissionFilesRequest
         description: ''
@@ -1335,7 +1399,7 @@ paths:
         - Forms
       summary: Update submission status
       description: Updates the status of a form submission.
-      operationId: EndatixApiEndpointsSubmissionsUpdateStatus
+      operationId: submissionsUpdateStatus
       parameters:
         - name: formId
           in: path
@@ -1344,6 +1408,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
@@ -1351,6 +1417,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: UpdateStatusRequest
         description: ''
@@ -1385,7 +1453,7 @@ paths:
       description: >-
         Returns a comprehensive view of database storage usage for the current
         tenant.
-      operationId: EndatixApiEndpointsStatsGetDashboardGetDashboard
+      operationId: statsGetDashboard
       responses:
         '200':
           description: Success
@@ -1407,7 +1475,7 @@ paths:
       description: >-
         Creates a new role for the current tenant with the specified
         permissions. Admin-only access.
-      operationId: EndatixApiEndpointsRolesCreateRole
+      operationId: rolesCreateRole
       requestBody:
         x-name: CreateRoleRequest
         description: ''
@@ -1443,7 +1511,7 @@ paths:
       description: >-
         Retrieves roles with paging and optional role type filtering (all,
         system, custom).
-      operationId: EndatixApiEndpointsRolesListRoles
+      operationId: rolesListRoles
       parameters:
         - name: page
           in: query
@@ -1492,7 +1560,7 @@ paths:
         - Roles
       summary: Delete a role
       description: Deletes the specified role for the current tenant. Admin-only access.
-      operationId: EndatixApiEndpointsRolesDeleteRole
+      operationId: rolesDeleteRole
       parameters:
         - name: roleName
           in: path
@@ -1524,7 +1592,7 @@ paths:
         - Roles
       summary: Update a role
       description: Updates an existing role's description and permission assignments.
-      operationId: EndatixApiEndpointsRolesUpdateRole
+      operationId: rolesUpdateRole
       parameters:
         - name: roleName
           in: path
@@ -1576,7 +1644,7 @@ paths:
       description: >-
         Returns a JWT for Forms based access control (ReBAC). Requires the form
         id to be provided in the route.
-      operationId: EndatixApiEndpointsPublicFormsCreateFormAccessToken
+      operationId: publicFormsCreateFormAccessToken
       parameters:
         - name: formId
           in: path
@@ -1585,6 +1653,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: CreateFormAccessTokenRequest
         description: ''
@@ -1616,7 +1686,7 @@ paths:
       description: >-
         Gets permissions for a form and its submissions in public/token context
         (no auth).
-      operationId: EndatixApiEndpointsPublicFormsGetFormPublicAccess
+      operationId: publicFormsGetFormPublicAccess
       parameters:
         - name: formId
           in: path
@@ -1625,6 +1695,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: token
           in: query
           description: >-
@@ -1662,7 +1734,7 @@ paths:
       description: >-
         Returns label/value pairs for stored values in a runtime form context.
         Requires the form access JWT as Authorization: Bearer {jwt}.
-      operationId: EndatixApiEndpointsPublicDataListsGetChoiceDisplayValues
+      operationId: publicDataListsGetChoiceDisplayValues
       parameters:
         - name: formId
           in: path
@@ -1671,6 +1743,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: dataListId
           in: path
           required: true
@@ -1678,6 +1752,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: values
           in: query
           style: form
@@ -1721,7 +1797,7 @@ paths:
         Searches data list choices in a runtime form context. Requires the
         short-lived form access JWT from POST .../forms/{formId}/access-tokens
         as Authorization: Bearer {jwt}.
-      operationId: EndatixApiEndpointsPublicDataListsSearch
+      operationId: publicDataListsSearch
       parameters:
         - name: formId
           in: path
@@ -1730,6 +1806,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: dataListId
           in: path
           required: true
@@ -1737,6 +1815,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: query
           in: query
           description: The query to search for.
@@ -1786,7 +1866,7 @@ paths:
       description: >-
         Retrieves all available permissions in the system, including name,
         description, category, and whether each is system-defined.
-      operationId: EndatixApiEndpointsPermissionsListPermissions
+      operationId: permissionsListPermissions
       responses:
         '200':
           description: List of permissions returned successfully.
@@ -1814,7 +1894,7 @@ paths:
         - My-Account
       summary: Changes a user's password
       description: Allows an authenticated user to change their password.
-      operationId: EndatixApiEndpointsMyAccountChangePassword
+      operationId: myAccountChangePassword
       requestBody:
         x-name: ChangePasswordRequest
         description: ''
@@ -1847,7 +1927,7 @@ paths:
         - Form-Templates
       summary: Create a new form template
       description: Creates a new form template.
-      operationId: EndatixApiEndpointsFormTemplatesCreate
+      operationId: formTemplatesCreate
       requestBody:
         x-name: CreateFormTemplateRequest
         description: ''
@@ -1881,7 +1961,7 @@ paths:
         - Form-Templates
       summary: List form templates
       description: Lists all form templates with optional pagination.
-      operationId: EndatixApiEndpointsFormTemplatesList
+      operationId: formTemplatesList
       parameters:
         - name: page
           in: query
@@ -1937,7 +2017,7 @@ paths:
         - Form-Templates
       summary: Delete a form template
       description: Deletes a form template.
-      operationId: EndatixApiEndpointsFormTemplatesDelete
+      operationId: formTemplatesDelete
       parameters:
         - name: formTemplateId
           in: path
@@ -1946,6 +2026,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Success
@@ -1968,7 +2050,7 @@ paths:
         - Form-Templates
       summary: Get a form template by ID
       description: Gets a form template by its ID.
-      operationId: EndatixApiEndpointsFormTemplatesGetById
+      operationId: formTemplatesGetById
       parameters:
         - name: formTemplateId
           in: path
@@ -1977,6 +2059,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Form template retrieved successfully.
@@ -1999,7 +2083,7 @@ paths:
         - Form-Templates
       summary: Partially update a form template
       description: Partially updates a form template.
-      operationId: EndatixApiEndpointsFormTemplatesPartialUpdate
+      operationId: formTemplatesPartialUpdate
       parameters:
         - name: formTemplateId
           in: path
@@ -2008,6 +2092,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: PartialUpdateFormTemplateRequest
         description: ''
@@ -2042,7 +2128,7 @@ paths:
         - Forms
       summary: Create a new form
       description: Creates a new form and an active form definition for it.
-      operationId: EndatixApiEndpointsFormsCreate
+      operationId: formsCreate
       requestBody:
         x-name: CreateFormRequest
         description: ''
@@ -2078,7 +2164,7 @@ paths:
       description: >-
         Lists tenant forms with paging, search, optional enabled/public filters,
         filter expressions, and optional folder scope.
-      operationId: EndatixApiEndpointsFormsList
+      operationId: formsList
       parameters:
         - name: page
           in: query
@@ -2183,7 +2269,7 @@ paths:
         - Forms
       summary: Delete a form
       description: Deletes a form and all its definitions and submissions.
-      operationId: EndatixApiEndpointsFormsDelete
+      operationId: formsDelete
       parameters:
         - name: formId
           in: path
@@ -2192,6 +2278,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
           example: 1
       responses:
         '200':
@@ -2223,7 +2311,7 @@ paths:
         - Forms
       summary: Get a form by ID
       description: Gets a form by its ID.
-      operationId: EndatixApiEndpointsFormsGetById
+      operationId: formsGetById
       parameters:
         - name: formId
           in: path
@@ -2232,6 +2320,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Form retrieved successfully.
@@ -2254,7 +2344,7 @@ paths:
         - Forms
       summary: Partially update a form
       description: Partially updates a form.
-      operationId: EndatixApiEndpointsFormsPartialUpdate
+      operationId: formsPartialUpdate
       parameters:
         - name: formId
           in: path
@@ -2263,6 +2353,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: PartialUpdateFormRequest
         description: ''
@@ -2296,7 +2388,7 @@ paths:
         - Forms
       summary: Update a form
       description: Updates a form.
-      operationId: EndatixApiEndpointsFormsUpdate
+      operationId: formsUpdate
       parameters:
         - name: formId
           in: path
@@ -2305,6 +2397,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: UpdateFormRequest
         description: ''
@@ -2339,7 +2433,7 @@ paths:
         - Forms
       summary: Create a new form definition
       description: Creates a new form definition for a given form.
-      operationId: EndatixApiEndpointsFormDefinitionsCreate
+      operationId: formDefinitionsCreate
       parameters:
         - name: formId
           in: path
@@ -2348,6 +2442,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: CreateFormDefinitionRequest
         description: ''
@@ -2379,7 +2475,7 @@ paths:
         - Forms
       summary: List form definitions
       description: Lists all form definitions for a given form with optional pagination.
-      operationId: EndatixApiEndpointsFormDefinitionsList
+      operationId: formDefinitionsList
       parameters:
         - name: formId
           in: path
@@ -2388,6 +2484,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: page
           in: query
           description: The number of the page
@@ -2427,7 +2525,7 @@ paths:
         - Forms
       summary: Get the active form definition
       description: Gets the active form definition for a given form.
-      operationId: EndatixApiEndpointsFormDefinitionsGetActive
+      operationId: formDefinitionsGetActive
       parameters:
         - name: formId
           in: path
@@ -2436,6 +2534,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Active form definition retrieved successfully.
@@ -2454,7 +2554,7 @@ paths:
         - Forms
       summary: Partially update the active form definition
       description: Partially updates the active form definition for a given form.
-      operationId: EndatixApiEndpointsFormDefinitionsPartialUpdateActive
+      operationId: formDefinitionsPartialUpdateActive
       parameters:
         - name: formId
           in: path
@@ -2463,6 +2563,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: PartialUpdateActiveFormDefinitionRequest
         description: ''
@@ -2494,7 +2596,7 @@ paths:
         - Forms
       summary: Update the active form definition
       description: Updates the active form definition for a given form.
-      operationId: EndatixApiEndpointsFormDefinitionsUpdateActive
+      operationId: formDefinitionsUpdateActive
       parameters:
         - name: formId
           in: path
@@ -2503,6 +2605,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: UpdateActiveFormDefinitionRequest
         description: ''
@@ -2535,7 +2639,7 @@ paths:
         - Forms
       summary: Get a form definition by ID
       description: Gets a form definition by its ID for a given form.
-      operationId: EndatixApiEndpointsFormDefinitionsGetById
+      operationId: formDefinitionsGetById
       parameters:
         - name: formId
           in: path
@@ -2544,6 +2648,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: definitionId
           in: path
           required: true
@@ -2551,6 +2657,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Form definition retrieved successfully.
@@ -2573,7 +2681,7 @@ paths:
         - Forms
       summary: Partially update a form definition
       description: Partially updates a form definition for a given form.
-      operationId: EndatixApiEndpointsFormDefinitionsPartialUpdate
+      operationId: formDefinitionsPartialUpdate
       parameters:
         - name: formId
           in: path
@@ -2582,6 +2690,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: definitionId
           in: path
           required: true
@@ -2589,6 +2699,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: PartialUpdateFormDefinitionRequest
         description: ''
@@ -2620,7 +2732,7 @@ paths:
         - Forms
       summary: Update a form definition
       description: Updates a form definition for a given form.
-      operationId: EndatixApiEndpointsFormDefinitionsUpdate
+      operationId: formDefinitionsUpdate
       parameters:
         - name: formId
           in: path
@@ -2629,6 +2741,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: definitionId
           in: path
           required: true
@@ -2636,6 +2750,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: UpdateFormDefinitionRequest
         description: ''
@@ -2670,7 +2786,7 @@ paths:
       description: >-
         Returns the union of all fields across all definitions for a form. Each
         field includes name, title, and type (SurveyJS question type).
-      operationId: EndatixApiEndpointsFormDefinitionsGetFields
+      operationId: formDefinitionsGetFields
       parameters:
         - name: formId
           in: path
@@ -2679,6 +2795,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: List of definition fields.
@@ -2706,7 +2824,7 @@ paths:
         - Folders
       summary: Create folder
       description: Creates a tenant folder for organizing forms.
-      operationId: EndatixApiEndpointsFoldersCreate
+      operationId: foldersCreate
       requestBody:
         x-name: CreateFolderRequest
         description: ''
@@ -2743,7 +2861,7 @@ paths:
         Lists folders for the current tenant. By default only active folders are
         returned. Use includeInactive=true to include inactive folders (requires
         folders.manage).
-      operationId: EndatixApiEndpointsFoldersList
+      operationId: foldersList
       parameters:
         - name: includeInactive
           in: query
@@ -2776,7 +2894,7 @@ paths:
       description: >-
         Deletes a folder. Forms and form templates assigned to it are updated to
         have no folder. Child folders become root-level.
-      operationId: EndatixApiEndpointsFoldersDelete
+      operationId: foldersDelete
       parameters:
         - name: folderId
           in: path
@@ -2785,6 +2903,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Folder deleted.
@@ -2811,7 +2931,7 @@ paths:
       description: >-
         Partially updates folder fields (name, slug, description, metadata,
         active, immutable).
-      operationId: EndatixApiEndpointsFoldersPartialUpdate
+      operationId: foldersPartialUpdate
       parameters:
         - name: folderId
           in: path
@@ -2820,6 +2940,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: PartialUpdateFolderRequest
         description: ''
@@ -2854,7 +2976,7 @@ paths:
         - Folders
       summary: Get folder by slug
       description: Resolves an active folder by URL slug.
-      operationId: EndatixApiEndpointsFoldersGetBySlug
+      operationId: foldersGetBySlug
       parameters:
         - name: slug
           in: path
@@ -2887,7 +3009,7 @@ paths:
         - Data-Lists
       summary: Create data list
       description: Creates a data list for current tenant.
-      operationId: EndatixApiEndpointsDataListsCreate
+      operationId: dataListsCreate
       requestBody:
         x-name: CreateDataListRequest
         description: ''
@@ -2921,7 +3043,7 @@ paths:
         - Data-Lists
       summary: List data lists
       description: Lists the data lists for the current tenant.
-      operationId: EndatixApiEndpointsDataListsList
+      operationId: dataListsList
       parameters:
         - name: page
           in: query
@@ -2962,7 +3084,7 @@ paths:
         - Data-Lists
       summary: Delete a data list
       description: Deletes a data list by its ID.
-      operationId: EndatixApiEndpointsDataListsDelete
+      operationId: dataListsDelete
       parameters:
         - name: dataListId
           in: path
@@ -2971,6 +3093,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Data list deleted successfully.
@@ -2995,7 +3119,7 @@ paths:
         - Data-Lists
       summary: Get a data list by ID
       description: Gets a data list by its ID.
-      operationId: EndatixApiEndpointsDataListsGetById
+      operationId: dataListsGetById
       parameters:
         - name: dataListId
           in: path
@@ -3004,6 +3128,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Data list retrieved successfully.
@@ -3029,7 +3155,7 @@ paths:
         - Data-Lists
       summary: List form dependencies for a data list
       description: Lists the form dependencies for a data list.
-      operationId: EndatixApiEndpointsDataListsListFormDependencies
+      operationId: dataListsListFormDependencies
       parameters:
         - name: dataListId
           in: path
@@ -3038,6 +3164,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Form dependencies listed successfully.
@@ -3065,7 +3193,7 @@ paths:
         - Data-Lists
       summary: Replace items in a data list
       description: Replaces the items in a data list.
-      operationId: EndatixApiEndpointsDataListsReplaceItems
+      operationId: dataListsReplaceItems
       parameters:
         - name: dataListId
           in: path
@@ -3074,6 +3202,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       requestBody:
         x-name: ReplaceDataListItemsRequest
         description: ''
@@ -3108,7 +3238,7 @@ paths:
         - Questions
       summary: Create a new custom question
       description: Creates a new custom question with the provided data.
-      operationId: EndatixApiEndpointsCustomQuestionsCreate
+      operationId: customQuestionsCreate
       requestBody:
         x-name: CreateCustomQuestionRequest
         description: ''
@@ -3138,7 +3268,7 @@ paths:
         - Questions
       summary: List custom questions
       description: Lists all custom questions for the current tenant.
-      operationId: EndatixApiEndpointsCustomQuestionsList
+      operationId: customQuestionsList
       responses:
         '200':
           description: Custom questions retrieved successfully.
@@ -3164,7 +3294,7 @@ paths:
       description: >-
         Validates a one-time invitation token, confirms email, and lets the
         invitee set their password.
-      operationId: EndatixApiEndpointsAuthActivateInvite
+      operationId: authActivateInvite
       requestBody:
         x-name: ActivateInviteRequest
         description: ''
@@ -3195,7 +3325,7 @@ paths:
       description: >-
         Validates a one-time invitation token without consuming it and returns
         details needed by the activation page.
-      operationId: EndatixApiEndpointsAuthGetInviteDetails
+      operationId: authGetInviteDetails
       requestBody:
         x-name: GetInviteDetailsRequest
         description: ''
@@ -3226,7 +3356,7 @@ paths:
       description: >-
         Authenticates a user based on valid credentials and returns JWT token
         and refresh token
-      operationId: EndatixApiEndpointsAuthLogin
+      operationId: authLogin
       requestBody:
         x-name: LoginRequest
         description: ''
@@ -3255,7 +3385,7 @@ paths:
         - Auth
       summary: Logs out the authenticated user
       description: Initiates the logout process for the authenticated user.
-      operationId: EndatixApiEndpointsAuthLogout
+      operationId: authLogout
       responses:
         '200':
           description: User logged out successfully.
@@ -3278,7 +3408,7 @@ paths:
         Returns current authenticated user information including roles,
         permissions, and tenant context. Permissions are resolved server-side
         for freshness and accuracy.
-      operationId: EndatixApiEndpointsAuthMe
+      operationId: authMe
       responses:
         '200':
           description: User information retrieved successfully.
@@ -3296,7 +3426,7 @@ paths:
         - Auth
       summary: Refresh the access token
       description: Generates a new access token using a valid refresh token.
-      operationId: EndatixApiEndpointsAuthRefreshToken
+      operationId: authRefreshToken
       requestBody:
         x-name: RefreshTokenRequest
         description: ''
@@ -3327,7 +3457,7 @@ paths:
       description: >-
         Creates a new user account in the Endatix application using the provided
         email and password.
-      operationId: EndatixApiEndpointsAuthRegister
+      operationId: authRegister
       requestBody:
         x-name: RegisterRequest
         description: ''
@@ -3358,7 +3488,7 @@ paths:
       description: >-
         Sends a verification email to the specified email address if the user
         exists and is not already verified.
-      operationId: EndatixApiEndpointsAuthSendVerificationEmail
+      operationId: authSendVerificationEmail
       requestBody:
         x-name: SendVerificationEmailRequest
         description: ''
@@ -3387,7 +3517,7 @@ paths:
         - Auth
       summary: Verify email address
       description: Verifies a user's email address using a verification token.
-      operationId: EndatixApiEndpointsAuthVerifyEmail
+      operationId: authVerifyEmail
       requestBody:
         x-name: VerifyEmailRequest
         description: ''
@@ -3418,7 +3548,7 @@ paths:
         - Admin
       summary: List platform tenants
       description: Returns a platform-scoped paged list of tenants.
-      operationId: EndatixApiEndpointsAdminTenantsList
+      operationId: adminTenantsList
       parameters:
         - name: page
           in: query
@@ -3462,7 +3592,7 @@ paths:
         - Admin
       summary: Grant platform administrator
       description: Locally approves a user as a platform administrator.
-      operationId: EndatixApiEndpointsAdminPlatformAdminsGrant
+      operationId: adminPlatformAdminsGrant
       parameters:
         - name: userId
           in: path
@@ -3470,6 +3600,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Platform administrator access granted.
@@ -3496,7 +3628,7 @@ paths:
         - Admin
       summary: Revoke platform administrator
       description: Removes a user's local platform administrator approval.
-      operationId: EndatixApiEndpointsAdminPlatformAdminsRevoke
+      operationId: adminPlatformAdminsRevoke
       parameters:
         - name: userId
           in: path
@@ -3504,6 +3636,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Platform administrator access revoked.
@@ -3531,7 +3665,7 @@ paths:
         - Admin
       summary: List platform administrators
       description: Returns users with a local Endatix PlatformAdmin role assignment.
-      operationId: EndatixApiEndpointsAdminPlatformAdminsList
+      operationId: adminPlatformAdminsList
       parameters:
         - name: page
           in: query
@@ -3588,7 +3722,7 @@ paths:
         - Admin
       summary: Get email settings
       description: Returns the active email provider settings.
-      operationId: EndatixApiEndpointsAdminEmailGetEmailSettings
+      operationId: adminEmailGetEmailSettings
       responses:
         '200':
           description: Email settings retrieved successfully.
@@ -3614,7 +3748,7 @@ paths:
         - Admin
       summary: List email templates
       description: Returns all registered email templates.
-      operationId: EndatixApiEndpointsAdminEmailListTemplates
+      operationId: adminEmailListTemplates
       responses:
         '200':
           description: Email templates retrieved successfully.
@@ -3636,7 +3770,7 @@ paths:
         - Admin
       summary: Send test email
       description: Sends a test email to verify email provider configuration.
-      operationId: EndatixApiEndpointsAdminEmailSendTestEmail
+      operationId: adminEmailSendTestEmail
       requestBody:
         x-name: SendTestEmailRequest
         description: ''
@@ -3674,7 +3808,7 @@ paths:
       description: >-
         Returns configured API authentication providers and expiries without
         secrets.
-      operationId: EndatixApiEndpointsAdminAuthGetAuthSettings
+      operationId: adminAuthGetAuthSettings
       responses:
         '200':
           description: Auth settings retrieved successfully.
@@ -3700,7 +3834,7 @@ paths:
         - Account
       summary: Forgot password
       description: Sends a password reset email to the user.
-      operationId: EndatixApiEndpointsAccountForgotPassword
+      operationId: accountForgotPassword
       requestBody:
         x-name: ForgotPasswordRequest
         description: ''
@@ -3729,7 +3863,7 @@ paths:
         - Account
       summary: Reset password
       description: Resets a user's password.
-      operationId: EndatixApiEndpointsAccountResetPassword
+      operationId: accountResetPassword
       requestBody:
         x-name: ResetPasswordRequest
         description: ''
@@ -3760,7 +3894,7 @@ paths:
       description: >-
         Gets permissions for authenticated backend management operations on
         forms (and their submissions scope).
-      operationId: EndatixApiEndpointsAccessGetFormAccess
+      operationId: accessGetFormAccess
       parameters:
         - name: formId
           in: path
@@ -3769,6 +3903,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Permissions retrieved successfully.
@@ -3796,7 +3932,7 @@ paths:
       description: >-
         Gets permissions for authenticated backend management operations on form
         templates.
-      operationId: EndatixApiEndpointsAccessGetFormTemplateAccess
+      operationId: accessGetFormTemplateAccess
       parameters:
         - name: templateId
           in: path
@@ -3805,6 +3941,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Permissions retrieved successfully.
@@ -3832,7 +3970,7 @@ paths:
       description: >-
         Gets permissions for authenticated backend management operations on
         forms and submissions.
-      operationId: EndatixApiEndpointsAccessGetSubmissionAccess
+      operationId: accessGetSubmissionAccess
       parameters:
         - name: formId
           in: path
@@ -3841,6 +3979,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
         - name: submissionId
           in: path
           required: true
@@ -3848,6 +3988,8 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
+            maximum: 9223372036854775807
       responses:
         '200':
           description: Permissions retrieved successfully.
