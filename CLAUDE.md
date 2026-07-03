@@ -113,7 +113,7 @@ Single workflow: **`.github/workflows/ci.yml`** (trunk-based, one job, least pri
 1. **Every PR + push to `main`**: `./gradlew build` (validate specs + generate + compile + pack) and a validation `docker build` of the Swagger UI hosting image. Job token is read-only; secrets come from Infisical via OIDC.
 2. **Release (`main` only)**: two channels, both publishing **all artifacts to GitHub Packages** using the job token as the single credential (NuGet → `nuget.pkg.github.com/endatix`, `@endatix/api-client` → `npm.pkg.github.com`, Docker image → `ghcr.io/endatix/api-contracts`, Helm chart → `oci://ghcr.io/endatix/charts`):
    - **Stable `vX.Y.Z`** — only when a commit message (subject, body, or footer) contains a release keyword: `release-major` / `release-feat` / `release-fix` (matcher: `scripts/analyze-commits.cjs`). semantic-release tags, creates the GitHub Release (short-lived GitHub App token), and runs `scripts/release-prepare.sh` + `scripts/release-publish.sh`.
-   - **Canary `vX.Y.Z-canary.N`** — every other push to `main`; same artifacts, npm `canary` dist-tag, no docker `latest`, no git tag/GitHub Release.
+   - **Canary `vX.Y.Z-canary.N`** — every other push to `main`; same artifacts, npm `canary` dist-tag, no docker `latest`; creates a git tag + GitHub **prerelease** (semantic-release ignores prerelease tags when computing the next stable).
 
    Note: NuGet/npm *downloads* from GitHub Packages require a PAT with `read:packages` even for public packages.
 

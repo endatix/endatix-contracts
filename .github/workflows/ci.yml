@@ -135,11 +135,14 @@ jobs:
 
       # Canary release — every push to main that did NOT cut a stable release
       # publishes <last-stable + patch>-canary.<run_number> to the same registries
-      # (npm dist-tag `canary`, no docker `latest`, no git tag, no GitHub Release).
+      # (npm dist-tag `canary`, docker `latest` not moved) and creates a git tag +
+      # GitHub PRErelease for visibility. Safe for the stable flow: semantic-release
+      # ignores prerelease tags on a release branch when computing the last release,
+      # and the git describe below excludes them when computing the canary base.
       - name: 🐤 Canary Release
         if: github.ref_name == 'main' && steps.semantic.outputs.new_release_published != 'true'
         run: |
-          LAST_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo "v0.0.0")
+          LAST_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' 2>/dev/null || echo "v0.0.0")
           BASE="${LAST_TAG#v}"
           IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
           N="${{ github.run_number }}"
@@ -148,6 +151,12 @@ jobs:
           echo "Publishing canary ${CANARY} (last stable: ${LAST_TAG})"
           scripts/release-prepare.sh "$CANARY"
           scripts/release-publish.sh "$CANARY"
+          echo "Creating GitHub prerelease v${CANARY}"
+          gh release create "v${CANARY}" \
+            --target "${{ github.sha }}" \
+            --title "v${CANARY}" \
+            --prerelease \
+            --generate-notes
         env:
           CHANNEL: canary
           DOCKER_IMAGE: ${{ env.DOCKER_IMAGE }}
@@ -155,3 +164,6 @@ jobs:
           NUGET_SOURCE: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
           GH_PACKAGES_USER: ${{ github.actor }}
           GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # gh needs Contents: write to create the tag + release — the App token
+          # (same one semantic-release uses); the job token stays read-only.
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
