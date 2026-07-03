@@ -350,7 +350,7 @@ Two channels:
 2. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`.
 3. **GitHub Release** — tag + release notes, written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
 
-**Canary (`vX.Y.Z-canary.N`) — every other push.** Any push to `main` that does not cut a stable release publishes a canary build of all the same artifacts: version `<last stable + patch>-canary.<run number>` (e.g. `1.0.2-canary.42` after `v1.0.1`). Canaries get the npm `canary` dist-tag (npm `latest` keeps pointing at the newest stable), do not move the docker `latest` tag, and create **no git tag and no GitHub Release** — they exist only in the package registries.
+**Canary (`vX.Y.Z-canary.N`) — every other push.** Any push to `main` that does not cut a stable release publishes a canary build of all the same artifacts: version `<last stable + patch>-canary.<run number>` (e.g. `1.0.2-canary.42` after `v1.0.1`). Canaries get the npm `canary` dist-tag (npm `latest` keeps pointing at the newest stable), do not move the docker `latest` tag, and create a **git tag + GitHub prerelease** (auto-generated notes, marked "Pre-release"). This is safe for the stable flow: semantic-release ignores prerelease tags on a release branch when computing the last release, and the canary base computation excludes them too (`git describe --exclude 'v*-*'`).
 
 ### Published Packages
 
