@@ -10,4 +10,12 @@ plugins:
     # runs on main only and owns versioning → repack with the release version → publish.
     - prepareCmd: "scripts/release-prepare.sh ${nextRelease.version}"
       publishCmd: "scripts/release-publish.sh ${nextRelease.version}"
-  - "@semantic-release/github"
+  - - "@semantic-release/github"
+    # Disable post-release PR/issue commenting and labeling: those API calls need
+    # Issues/Pull-requests write on the GitHub App (it only has Contents), and they
+    # made the v1.0.0 release run fail AFTER publishing ("Resource not accessible
+    # by integration"). The release + notes themselves only need Contents: write.
+    - successComment: false
+      failComment: false
+      failTitle: false
+      releasedLabels: false
