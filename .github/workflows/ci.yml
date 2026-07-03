@@ -111,8 +111,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }} # packages:write is the only write scope on this token
 
-      - name: 🚀 Semantic Release
+      # Stable release — cut ONLY when a commit message (subject, body, or footer)
+      # contains a release keyword (release-major / release-feat / release-fix;
+      # matcher: scripts/analyze-commits.cjs, wired in .releaserc.yaml).
+      - name: 🚀 Semantic Release (stable, keyword-gated)
         if: github.ref_name == 'main'
+        id: semantic
         uses: cycjimmy/semantic-release-action@ba330626c4750c19d8299de843f05c7aa5574f62 # v5.0.2
         with:
           semantic_version: 24
@@ -126,5 +130,28 @@ jobs:
           NUGET_SOURCE: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
           # One credential for every package push (NuGet, npm, docker/helm login):
           # the job token's packages:write — package-registry-only, no repo write.
+          GH_PACKAGES_USER: ${{ github.actor }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Canary release — every push to main that did NOT cut a stable release
+      # publishes <last-stable + patch>-canary.<run_number> to the same registries
+      # (npm dist-tag `canary`, no docker `latest`, no git tag, no GitHub Release).
+      - name: 🐤 Canary Release
+        if: github.ref_name == 'main' && steps.semantic.outputs.new_release_published != 'true'
+        run: |
+          LAST_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo "v0.0.0")
+          BASE="${LAST_TAG#v}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
+          N="${{ github.run_number }}"
+          if [ "${{ github.run_attempt }}" -gt 1 ]; then N="${N}.${{ github.run_attempt }}"; fi
+          CANARY="${MAJOR}.${MINOR}.$((PATCH + 1))-canary.${N}"
+          echo "Publishing canary ${CANARY} (last stable: ${LAST_TAG})"
+          scripts/release-prepare.sh "$CANARY"
+          scripts/release-publish.sh "$CANARY"
+        env:
+          CHANNEL: canary
+          DOCKER_IMAGE: ${{ env.DOCKER_IMAGE }}
+          HELM_OCI_REPO: ${{ env.HELM_OCI_REPO }}
+          NUGET_SOURCE: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
           GH_PACKAGES_USER: ${{ github.actor }}
           GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}

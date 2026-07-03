@@ -1,8 +1,15 @@
 branches:
   - main
 plugins:
-  - - "@semantic-release/commit-analyzer"
-    - preset: conventionalcommits
+  # Stable releases (vX.Y.Z) are cut ONLY when a commit message contains a release
+  # keyword — anywhere in the message (subject, body, or footer):
+  #   release-major / release-feat / release-fix
+  # Ordinary conventional commits (feat:, fix:, feat!:) do NOT release — every
+  # non-releasing push to main publishes a canary build instead (see ci.yml).
+  # Implemented as a local plugin (word-boundary regex over the raw message) —
+  # more reliable than commit-analyzer releaseRules globs, which can't match
+  # multiline bodies/footers dependably.
+  - "./scripts/analyze-commits.cjs"
   - - "@semantic-release/release-notes-generator"
     - preset: conventionalcommits
   - - "@semantic-release/exec"

@@ -342,10 +342,15 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — trunk-based
 The job's `GITHUB_TOKEN` is read-only for repo contents; secrets come from Infisical via OIDC.
 
 ### Release (push to `main` only)
-[semantic-release](https://semantic-release.gitbook.io) (config: [`.releaserc.yaml`](.releaserc.yaml)) computes the next version from Conventional Commits, then:
+
+Two channels:
+
+**Stable (`vX.Y.Z`) — keyword-gated.** [semantic-release](https://semantic-release.gitbook.io) (config: [`.releaserc.yaml`](.releaserc.yaml)) cuts a stable release **only** when a commit subject on `main` contains a release keyword (see Versioning below). Then:
 1. **prepare** — [`scripts/release-prepare.sh`](scripts/release-prepare.sh): `./gradlew build -Pversion=<next>` (repacks all packages with the release version), `docker build` tagged `<next>` and `latest`, and `helm package` at chart/app version `<next>`.
 2. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`.
 3. **GitHub Release** — tag + release notes, written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
+
+**Canary (`vX.Y.Z-canary.N`) — every other push.** Any push to `main` that does not cut a stable release publishes a canary build of all the same artifacts: version `<last stable + patch>-canary.<run number>` (e.g. `1.0.2-canary.42` after `v1.0.1`). Canaries get the npm `canary` dist-tag (npm `latest` keeps pointing at the newest stable), do not move the docker `latest` tag, and create **no git tag and no GitHub Release** — they exist only in the package registries.
 
 ### Published Packages
 
@@ -392,10 +397,17 @@ All package pushes use the workflow's own `GITHUB_TOKEN` — no registry secrets
 
 ### Versioning
 
-Conventional Commits drive semantic-release:
-- **Major**: breaking change (`feat!:` or `BREAKING CHANGE:` footer)
-- **Minor**: `feat:`
-- **Patch**: `fix:`, `perf:`, `refactor:`, `revert:`, `style:`
+Stable releases are **keyword-gated**: put one of these anywhere in the commit message — subject, body, or footer — of any commit pushed to `main` (matcher: [`scripts/analyze-commits.cjs`](scripts/analyze-commits.cjs), word-boundary regex, so `release-fixture` doesn't count):
+
+| Keyword in message | Release |
+|--------------------|---------|
+| `release-major`    | Major (`X`+1`.0.0`) |
+| `release-feat`     | Minor (`X.`Y+1`.0`) |
+| `release-fix`      | Patch (`X.Y.`Z+1) |
+
+Example: `feat: add submissions filtering release-feat`, or the keyword on its own line in the footer. If multiple keyword commits land in one push, the highest bump wins.
+
+Commits **without** a keyword — including plain `feat:`, `fix:`, and `feat!:` — never cut a stable release; they publish a canary build instead. Conventional Commit style is still used for the generated release notes, so keep using it.
 
 ## Generator Config Defaults
 

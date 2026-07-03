@@ -111,7 +111,11 @@ The build is driven by a custom Gradle plugin (`endatix.openapi-codegen`) define
 Single workflow: **`.github/workflows/ci.yml`** (trunk-based, one job, least privilege — same pattern as `endatix-relay`):
 
 1. **Every PR + push to `main`**: `./gradlew build` (validate specs + generate + compile + pack) and a validation `docker build` of the Swagger UI hosting image. Job token is read-only; secrets come from Infisical via OIDC.
-2. **Release (`main` only)**: semantic-release (`.releaserc.yaml`, Conventional Commits) computes the version, then `scripts/release-prepare.sh` repacks everything at that version and `scripts/release-publish.sh` pushes **all artifacts to GitHub Packages** using the job token as the single credential: NuGet → `nuget.pkg.github.com/endatix`, `@endatix/api-client` → `npm.pkg.github.com`, Docker image → `ghcr.io/endatix/api-contracts`, Helm chart → `oci://ghcr.io/endatix/charts`. GitHub Release is created with a short-lived GitHub App token. Note: NuGet/npm *downloads* from GitHub Packages require a PAT with `read:packages` even for public packages.
+2. **Release (`main` only)**: two channels, both publishing **all artifacts to GitHub Packages** using the job token as the single credential (NuGet → `nuget.pkg.github.com/endatix`, `@endatix/api-client` → `npm.pkg.github.com`, Docker image → `ghcr.io/endatix/api-contracts`, Helm chart → `oci://ghcr.io/endatix/charts`):
+   - **Stable `vX.Y.Z`** — only when a commit message (subject, body, or footer) contains a release keyword: `release-major` / `release-feat` / `release-fix` (matcher: `scripts/analyze-commits.cjs`). semantic-release tags, creates the GitHub Release (short-lived GitHub App token), and runs `scripts/release-prepare.sh` + `scripts/release-publish.sh`.
+   - **Canary `vX.Y.Z-canary.N`** — every other push to `main`; same artifacts, npm `canary` dist-tag, no docker `latest`, no git tag/GitHub Release.
+
+   Note: NuGet/npm *downloads* from GitHub Packages require a PAT with `read:packages` even for public packages.
 
 See `ARCHITECTURE.md` → CI/CD for the published-packages table and required secrets.
 
