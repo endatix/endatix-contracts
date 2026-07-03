@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# semantic-release publishCmd: push every artifact produced by release-prepare.sh.
+# Push every artifact produced by release-prepare.sh.
 # All artifacts go to GitHub Packages — one registry, one credential.
+# Called by semantic-release (stable) and by the canary workflow step.
 #
 # Usage: scripts/release-publish.sh <version>
 # Expects env vars:
@@ -10,14 +11,20 @@
 #   GH_PACKAGES_USER / GH_PACKAGES_TOKEN
 #                  job token with packages:write — used for the NuGet push, npm publish,
 #                  and `helm registry login` (helm does not reuse the Docker credential store)
+#   CHANNEL        optional: "stable" (default) or "canary". Canary publishes the npm
+#                  package under the `canary` dist-tag (so `latest` keeps pointing at the
+#                  newest stable) and does not move the docker `latest` tag.
 set -euo pipefail
 
 VERSION="${1:?usage: release-publish.sh <version>}"
+CHANNEL="${CHANNEL:-stable}"
 : "${NUGET_SOURCE:?NUGET_SOURCE env var is required}"
 : "${DOCKER_IMAGE:?DOCKER_IMAGE env var is required}"
 : "${HELM_OCI_REPO:?HELM_OCI_REPO env var is required}"
 : "${GH_PACKAGES_USER:?GH_PACKAGES_USER env var is required}"
 : "${GH_PACKAGES_TOKEN:?GH_PACKAGES_TOKEN env var is required}"
+
+echo "──── Publishing ${VERSION} (${CHANNEL} channel) ────"
 
 echo "──── Pushing NuGet packages to ${NUGET_SOURCE} ────"
 # Globs are pinned to the release version: release-prepare.sh cleans the output
@@ -30,14 +37,20 @@ dotnet nuget push "build/packages/nuget/*.${VERSION}.nupkg" \
 echo "──── Publishing npm package(s) to npm.pkg.github.com ────"
 # Auth goes to the user npmrc, never committed. The registry comes from the
 # package's publishConfig (see typescript/client/*/package.json).
+# Canary builds go to the `canary` dist-tag so `latest` stays on the newest stable.
+NPM_TAG_ARGS=()
+if [ "$CHANNEL" = "canary" ]; then NPM_TAG_ARGS=(--tag canary); fi
 echo "//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}" >> ~/.npmrc
 for tarball in build/packages/npm/*-"${VERSION}".tgz; do
-  npm publish "$tarball"
+  npm publish "$tarball" "${NPM_TAG_ARGS[@]}"
 done
 
 echo "──── Pushing Docker image ${DOCKER_IMAGE}:${VERSION} ────"
 docker push "${DOCKER_IMAGE}:${VERSION}"
-docker push "${DOCKER_IMAGE}:latest"
+# Only stable releases move the `latest` tag.
+if [ "$CHANNEL" = "stable" ]; then
+  docker push "${DOCKER_IMAGE}:latest"
+fi
 
 echo "──── Pushing Helm chart to ${HELM_OCI_REPO} ────"
 echo "$GH_PACKAGES_TOKEN" | helm registry login ghcr.io --username "$GH_PACKAGES_USER" --password-stdin
