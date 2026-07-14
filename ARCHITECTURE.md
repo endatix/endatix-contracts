@@ -25,11 +25,13 @@ The custom plugin lives in [`buildSrc/`](buildSrc/) and is implemented in plain 
 │       ├── ProjectCoords.java              ← Path → (lang, role, api) parser
 │       └── Defaults.java                   ← Per-language config-option defaults
 │
-├── .github/workflows/ci.yml                ← Build, Validate & Release pipeline
-├── .releaserc.yaml                         ← semantic-release config (versioning + publish)
-├── scripts/
+├── .github/workflows/                      ← Thin callers of endatix/release-workflows
+│   ├── ci.yml                              ← build gate + canary release (every push)
+│   ├── release-start.yml                   ← manual: draft a stable release for review
+│   └── release-artifacts.yml               ← publish stable artifacts on draft publish
+├── scripts/                                ← The release "contract" (repo-specific part)
 │   ├── release-prepare.sh                  ← repack all artifacts at the release version
-│   └── release-publish.sh                  ← push NuGet + npm + Docker image
+│   └── release-publish.sh                  ← push NuGet + npm + Docker image + Helm chart
 │
 ├── specifications/                         ← All API specifications
 │   ├── endatix-api.yaml                    ← Active OpenAPI YAML spec
@@ -333,24 +335,27 @@ This keeps Gradle focused on the codegen/compile/package pipeline. The chart's d
 
 ## CI/CD
 
-Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — trunk-based, single job, least privilege (same pattern as `endatix-relay`).
+The release machinery is centralized in **[endatix/release-workflows](https://github.com/endatix/release-workflows)** (reusable workflows, pinned `@v1` — see its README for the model and the adoption guide). This repo carries only three thin caller workflows plus the two release scripts (the consumer "contract"). A dormant `stable` branch exists solely to satisfy semantic-release's branch validation — never touch it.
 
-### Every PR + push to `main`
+### Every PR + push to `main` — build gate (local job in [`ci.yml`](.github/workflows/ci.yml))
 1. `./gradlew build` — validates all OpenAPI specs, generates all code (C# server/client + TypeScript), compiles, and packs `.nupkg`/`.tgz` artifacts (JDK 21 + .NET 8 SDK on the runner; Node is provisioned by the Gradle node plugin).
 2. `docker build` — validates the Swagger UI hosting image (no push).
 
-The job's `GITHUB_TOKEN` is read-only for repo contents; secrets come from Infisical via OIDC.
+The job's `GITHUB_TOKEN` is read-only for repo contents.
 
-### Release (push to `main` only)
+### Canary (`vX.Y.Z-canary.N`) — every push to `main`
 
-Two channels:
-
-**Stable (`vX.Y.Z`) — keyword-gated.** [semantic-release](https://semantic-release.gitbook.io) (config: [`.releaserc.yaml`](.releaserc.yaml)) cuts a stable release **only** when a commit subject on `main` contains a release keyword (see Versioning below). Then:
+After the build gate, `ci.yml` calls the shared canary workflow: semantic-release (config lives in release-workflows) computes the next canary from existing tags — dense numbering (`.1, .2, .3 …`), collision-free, re-runs on the same commit release nothing, resets after each stable. It then runs the repo's release scripts:
 1. **prepare** — [`scripts/release-prepare.sh`](scripts/release-prepare.sh): `./gradlew build -Pversion=<next>` (repacks all packages with the release version), `docker build` tagged `<next>` and `latest`, and `helm package` at chart/app version `<next>`.
-2. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`.
-3. **GitHub Release** — tag + release notes, written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
+2. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`. On the canary channel (`RELEASE_CHANNEL=canary`) npm gets the `canary` dist-tag and the docker `latest` tag does **not** move.
+3. **git tag + GitHub prerelease** — written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
 
-**Canary (`vX.Y.Z-canary.N`) — every other push.** Any push to `main` that does not cut a stable release publishes a canary build of all the same artifacts: version `<last stable + patch>-canary.<run number>` (e.g. `1.0.2-canary.42` after `v1.0.1`). Canaries get the npm `canary` dist-tag (npm `latest` keeps pointing at the newest stable), do not move the docker `latest` tag, and create a **git tag + GitHub prerelease** (auto-generated notes, marked "Pre-release"). This is safe for the stable flow: semantic-release ignores prerelease tags on a release branch when computing the last release, and the canary base computation excludes them too (`git describe --exclude 'v*-*'`).
+### Stable (`vX.Y.Z`) — manual, human-reviewed
+
+Stable releases never happen from a push. To cut one:
+1. Actions → **Start Stable Release** ([`release-start.yml`](.github/workflows/release-start.yml)) → choose the bump (major/minor/patch) and optionally a specific canary tag (default: newest). This creates a **draft** GitHub release pinned to that canary's commit, with aggregated notes covering everything since the last stable.
+2. Review and edit the notes in the GitHub UI — no tag or artifacts exist yet. (Deleting the draft abandons the release.)
+3. Click **Publish release** — GitHub creates the `vX.Y.Z` tag and [`release-artifacts.yml`](.github/workflows/release-artifacts.yml) rebuilds at that commit (`promotion: rebuild` — NuGet/npm bake the version into the artifact, so unlike a docker image they can't be digest-retagged) and publishes all artifacts as stable: docker `latest` and the npm `latest` dist-tag move.
 
 ### Published Packages
 
@@ -397,17 +402,9 @@ All package pushes use the workflow's own `GITHUB_TOKEN` — no registry secrets
 
 ### Versioning
 
-Stable releases are **keyword-gated**: put one of these anywhere in the commit message — subject, body, or footer — of any commit pushed to `main` (matcher: [`scripts/analyze-commits.cjs`](scripts/analyze-commits.cjs), word-boundary regex, so `release-fixture` doesn't count):
-
-| Keyword in message | Release |
-|--------------------|---------|
-| `release-major`    | Major (`X`+1`.0.0`) |
-| `release-feat`     | Minor (`X.`Y+1`.0`) |
-| `release-fix`      | Patch (`X.Y.`Z+1) |
-
-Example: `feat: add submissions filtering release-feat`, or the keyword on its own line in the footer. If multiple keyword commits land in one push, the highest bump wins.
-
-Commits **without** a keyword — including plain `feat:`, `fix:`, and `feat!:` — never cut a stable release; they publish a canary build instead. Conventional Commit style is still used for the generated release notes, so keep using it.
+- **Canary**: every push to `main` publishes `<last stable + patch>-canary.<N>` (e.g. `2.1.1-canary.3` after `v2.1.0`), N derived from existing tags. A canary version names the release it's *heading toward*, which is why it's based on the next patch — semver orders `2.1.0 < 2.1.1-canary.1 < 2.1.1`.
+- **Stable**: the bump (major/minor/patch) is chosen by the human starting the release in the **Start Stable Release** workflow — commit messages never trigger or size a release.
+- Conventional Commit style (`feat:`, `fix:`, …) is still used for the generated draft release notes — non-conforming messages land in an "Other Changes" section for the reviewer to prune. Squash-merge PRs so each change is one conventional commit (a merge commit reusing a `feat:`-style PR title would double-count in the notes).
 
 ## Generator Config Defaults
 

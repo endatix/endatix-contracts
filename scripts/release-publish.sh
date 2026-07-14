@@ -11,13 +11,15 @@
 #   GH_PACKAGES_USER / GH_PACKAGES_TOKEN
 #                  job token with packages:write — used for the NuGet push, npm publish,
 #                  and `helm registry login` (helm does not reuse the Docker credential store)
-#   CHANNEL        optional: "stable" (default) or "canary". Canary publishes the npm
-#                  package under the `canary` dist-tag (so `latest` keeps pointing at the
-#                  newest stable) and does not move the docker `latest` tag.
+#   RELEASE_CHANNEL
+#                  optional: "stable" (default) or "canary" — set by the shared
+#                  release workflows (endatix/release-workflows). Canary publishes the
+#                  npm package under the `canary` dist-tag (so `latest` keeps pointing
+#                  at the newest stable) and does not move the docker `latest` tag.
 set -euo pipefail
 
 VERSION="${1:?usage: release-publish.sh <version>}"
-CHANNEL="${CHANNEL:-stable}"
+CHANNEL="${RELEASE_CHANNEL:-stable}"
 : "${NUGET_SOURCE:?NUGET_SOURCE env var is required}"
 : "${DOCKER_IMAGE:?DOCKER_IMAGE env var is required}"
 : "${HELM_OCI_REPO:?HELM_OCI_REPO env var is required}"

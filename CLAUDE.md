@@ -108,16 +108,15 @@ The build is driven by a custom Gradle plugin (`endatix.openapi-codegen`) define
 
 ## CI/CD
 
-Single workflow: **`.github/workflows/ci.yml`** (trunk-based, one job, least privilege — same pattern as `endatix-relay`):
+Release machinery is centralized in **`endatix/release-workflows`** (reusable workflows, pinned `@v1`). This repo carries three thin caller workflows, the two release scripts (`scripts/release-prepare.sh` + `scripts/release-publish.sh` — the consumer "contract"), and a dormant `stable` branch (required by semantic-release branch validation; never touch it):
 
-1. **Every PR + push to `main`**: `./gradlew build` (validate specs + generate + compile + pack) and a validation `docker build` of the Swagger UI hosting image. Job token is read-only; secrets come from Infisical via OIDC.
-2. **Release (`main` only)**: two channels, both publishing **all artifacts to GitHub Packages** using the job token as the single credential (NuGet → `nuget.pkg.github.com/endatix`, `@endatix/api-client` → `npm.pkg.github.com`, Docker image → `ghcr.io/endatix/api-contracts`, Helm chart → `oci://ghcr.io/endatix/charts`):
-   - **Stable `vX.Y.Z`** — only when a commit message (subject, body, or footer) contains a release keyword: `release-major` / `release-feat` / `release-fix` (matcher: `scripts/analyze-commits.cjs`). semantic-release tags, creates the GitHub Release (short-lived GitHub App token), and runs `scripts/release-prepare.sh` + `scripts/release-publish.sh`.
-   - **Canary `vX.Y.Z-canary.N`** — every other push to `main`; same artifacts, npm `canary` dist-tag, no docker `latest`; creates a git tag + GitHub **prerelease** (semantic-release ignores prerelease tags when computing the next stable).
+1. **Every PR + push to `main`** (local `build` job in `ci.yml`): `./gradlew build` (validate specs + generate + compile + pack) and a validation `docker build` of the Swagger UI hosting image. Job token is read-only.
+2. **Canary `vX.Y.Z-canary.N` — every push to `main`** (shared canary workflow): publishes **all artifacts to GitHub Packages** using the job token as the single credential (NuGet → `nuget.pkg.github.com/endatix`, `@endatix/api-client` → `npm.pkg.github.com` with `canary` dist-tag, Docker image → `ghcr.io/endatix/api-contracts` without moving `latest`, Helm chart → `oci://ghcr.io/endatix/charts`) + git tag + GitHub **prerelease** (short-lived GitHub App token).
+3. **Stable `vX.Y.Z` — manual and human-reviewed, never from a push**: Actions → **Start Stable Release** (`release-start.yml`; pick bump + optionally a canary tag) → creates a **draft** release with aggregated notes since the last stable → edit notes in the UI → **Publish release** → `release-artifacts.yml` rebuilds at the tag and publishes everything as stable (docker `latest` + npm `latest` move). Commit messages never trigger releases — the old `release-major`/`release-feat`/`release-fix` keywords are retired.
 
    Note: NuGet/npm *downloads* from GitHub Packages require a PAT with `read:packages` even for public packages.
 
-See `ARCHITECTURE.md` → CI/CD for the published-packages table and required secrets.
+See `ARCHITECTURE.md` → CI/CD and the `endatix/release-workflows` README for details.
 
 ## Modification Guidelines
 
