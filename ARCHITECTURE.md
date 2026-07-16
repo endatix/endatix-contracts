@@ -26,7 +26,7 @@ The custom plugin lives in [`buildSrc/`](buildSrc/) and is implemented in plain 
 │       └── Defaults.java                   ← Per-language config-option defaults
 │
 ├── .github/workflows/                      ← Thin callers of endatix/release-workflows
-│   ├── ci.yml                              ← build gate + canary release (every push)
+│   ├── ci.yml                              ← one shared-pipeline call: PR build check + canary release
 │   ├── release-start.yml                   ← manual: draft a stable release for review
 │   └── release-artifacts.yml               ← publish stable artifacts on draft publish
 ├── scripts/                                ← The release "contract" (repo-specific part)
@@ -337,15 +337,15 @@ This keeps Gradle focused on the codegen/compile/package pipeline. The chart's d
 
 The release machinery is centralized in **[endatix/release-workflows](https://github.com/endatix/release-workflows)** (reusable workflows, pinned `@v1` — see its README for the model and the adoption guide). This repo carries only three thin caller workflows plus the two release scripts (the consumer "contract"). A dormant `stable` branch exists solely to satisfy semantic-release's branch validation — never touch it.
 
-### Every PR + push to `main` — build gate (local job in [`ci.yml`](.github/workflows/ci.yml))
-1. `./gradlew build` — validates all OpenAPI specs, generates all code (C# server/client + TypeScript), compiles, and packs `.nupkg`/`.tgz` artifacts (JDK 21 + .NET 8 SDK on the runner; Node is provisioned by the Gradle node plugin).
-2. `docker build` — validates the Swagger UI hosting image (no push).
+### Every PR — build validation (shared pipeline, non-main path)
 
-The job's `GITHUB_TOKEN` is read-only for repo contents.
+The shared pipeline runs [`scripts/release-prepare.sh`](scripts/release-prepare.sh) at the throwaway version `0.0.0-ci`: validates all OpenAPI specs, generates all code (C# server/client + TypeScript), compiles, packs `.nupkg`/`.tgz`, builds the Swagger UI docker image, and packages the Helm chart (JDK 21 + .NET 8 SDK on the runner; Node is provisioned by the Gradle node plugin). Nothing is published.
+
+Each event builds exactly once: on PRs via this validation path, on pushes to `main` inside the canary release (its prepare step *is* the build — a broken build fails the release before any tag or artifact exists). The job's `GITHUB_TOKEN` is read-only for repo contents.
 
 ### Canary (`vX.Y.Z-canary.N`) — every push to `main`
 
-After the build gate, `ci.yml` calls the shared canary workflow: semantic-release (config lives in release-workflows) computes the next canary from existing tags — dense numbering (`.1, .2, .3 …`), collision-free, re-runs on the same commit release nothing, resets after each stable. It then runs the repo's release scripts:
+On main, the shared pipeline switches to release mode: semantic-release (config lives in release-workflows) computes the next canary from existing tags — dense numbering (`.1, .2, .3 …`), collision-free, re-runs on the same commit release nothing, resets after each stable. It then runs the repo's release scripts:
 1. **prepare** — [`scripts/release-prepare.sh`](scripts/release-prepare.sh): `./gradlew build -Pversion=<next>` (repacks all packages with the release version), `docker build` tagged `<next>` and `latest`, and `helm package` at chart/app version `<next>`.
 2. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`. On the canary channel (`RELEASE_CHANNEL=canary`) npm gets the `canary` dist-tag and the docker `latest` tag does **not** move.
 3. **git tag + GitHub prerelease** — written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
