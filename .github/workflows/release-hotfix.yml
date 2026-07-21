@@ -1,0 +1,27 @@
+name: Start Hotfix Release
+
+# One-parameter, mistake-proof entry point for releasing from a hotfix line
+# (hotfix/X.Y.x): always a PATCH bump on that line — the version base is the
+# nearest stable ancestor of the branch, so v2.1.0 → v2.1.1 → v2.1.2 …
+# Creates a DRAFT release pinned to the branch head; review/edit the notes,
+# then click "Publish release". Releasing an older line automatically becomes
+# a maintenance release (no "Latest" badge, no floating tags move, npm gets
+# the `maintenance` dist-tag). For promoting canaries from main, use
+# "Start Stable Release" instead.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Hotfix line branch to release from (e.g. hotfix/2.1.x)"
+        required: true
+
+permissions:
+  contents: write # create the draft release (no tag exists until a human publishes it)
+
+jobs:
+  draft:
+    uses: endatix/release-workflows/.github/workflows/release-start.yml@v1
+    with:
+      ref: ${{ inputs.branch }}
+      bump: patch

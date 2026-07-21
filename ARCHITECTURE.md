@@ -26,8 +26,9 @@ The custom plugin lives in [`buildSrc/`](buildSrc/) and is implemented in plain 
 │       └── Defaults.java                   ← Per-language config-option defaults
 │
 ├── .github/workflows/                      ← Thin callers of endatix/release-workflows
-│   ├── ci.yml                              ← one shared-pipeline call: PR build check + canary release
+│   ├── ci.yml                              ← one shared-pipeline call: PR build check + canary/hotfix release
 │   ├── release-start.yml                   ← manual: draft a stable release for review
+│   ├── release-hotfix.yml                  ← manual: draft a hotfix release (one input: the line branch)
 │   └── release-artifacts.yml               ← publish stable artifacts on draft publish
 ├── scripts/                                ← The release "contract" (repo-specific part)
 │   ├── release-prepare.sh                  ← repack all artifacts at the release version
@@ -402,7 +403,7 @@ All package pushes use the workflow's own `GITHUB_TOKEN` — no registry secrets
 
 ### Hotfixes
 
-Each maintenance line gets **one long-lived branch `hotfix/X.Y.x`**, cut from the line's stable tag (`git checkout -b hotfix/2.1.x v2.1.0`). Fixes arrive by PR targeting the branch (tests + build validation run — `hotfix/**` is in the CI triggers) or by cherry-pick from `main`; **every push to the branch publishes a prerelease build** `2.1.1-hotfix.N` (npm dist-tag `hotfix`; nothing floating moves). To release: **Start Stable Release** with `ref: hotfix/2.1.x` + `bump: patch` → review the draft → publish. The tag lands on the *branch's* commit — the release never contains anything from `main`. Repeated patches just work: after `v2.1.1`, pushes build `2.1.2-hotfix.N`, the next promotion gives `v2.1.2`. Hotfixing an *older* line (a newer stable exists) automatically becomes a **maintenance** release: not marked "Latest", docker `latest` stays put, npm gets `maintenance` instead of `latest`. Carry the fix to `main` by cherry-pick (squash-merge makes repeated whole-branch merges messy) — it must land there or it regresses in the next release. See the `endatix/release-workflows` README for the full write-up.
+Each maintenance line gets **one long-lived branch `hotfix/X.Y.x`**, cut from the line's stable tag (`git checkout -b hotfix/2.1.x v2.1.0`). Fixes arrive by PR targeting the branch (tests + build validation run — `hotfix/**` is in the CI triggers) or by cherry-pick from `main`; **every push to the branch publishes a prerelease build** `2.1.1-hotfix.N` (npm dist-tag `hotfix`; nothing floating moves). To release: **Start Hotfix Release** → enter `hotfix/2.1.x` (bump is always patch) → review the draft → publish. The tag lands on the *branch's* commit — the release never contains anything from `main`. Repeated patches just work: after `v2.1.1`, pushes build `2.1.2-hotfix.N`, the next promotion gives `v2.1.2`. Hotfixing an *older* line (a newer stable exists) automatically becomes a **maintenance** release: not marked "Latest", docker `latest` stays put, npm gets `maintenance` instead of `latest`. Carry the fix to `main` by cherry-pick (squash-merge makes repeated whole-branch merges messy) — it must land there or it regresses in the next release. See the `endatix/release-workflows` README for the full write-up.
 
 ### Versioning
 

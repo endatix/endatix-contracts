@@ -13,14 +13,10 @@ on:
         required: false
         default: ""
       bump:
-        description: "Version bump relative to the base stable release"
+        description: "Version bump relative to the last stable release"
         type: choice
         options: [minor, patch, major]
         default: minor
-      ref:
-        description: "Hotfix mode: branch or SHA to release from (empty = newest canary flow)"
-        required: false
-        default: ""
 
 permissions:
   contents: write # create the draft release (no tag exists until a human publishes it)
@@ -31,4 +27,3 @@ jobs:
     with:
       canary-tag: ${{ inputs.canary_tag }}
       bump: ${{ inputs.bump }}
-      ref: ${{ inputs.ref }}
