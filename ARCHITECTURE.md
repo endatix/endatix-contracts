@@ -400,6 +400,10 @@ GHCR images/charts are anonymously pullable when public. **NuGet and npm downloa
 
 All package pushes use the workflow's own `GITHUB_TOKEN` — no registry secrets needed.
 
+### Hotfixes
+
+Each maintenance line gets **one long-lived branch `hotfix/X.Y.x`**, cut from the line's stable tag (`git checkout -b hotfix/2.1.x v2.1.0`). Fixes arrive by PR targeting the branch (tests + build validation run — `hotfix/**` is in the CI triggers) or by cherry-pick from `main`; **every push to the branch publishes a prerelease build** `2.1.1-hotfix.N` (npm dist-tag `hotfix`; nothing floating moves). To release: **Start Stable Release** with `ref: hotfix/2.1.x` + `bump: patch` → review the draft → publish. The tag lands on the *branch's* commit — the release never contains anything from `main`. Repeated patches just work: after `v2.1.1`, pushes build `2.1.2-hotfix.N`, the next promotion gives `v2.1.2`. Hotfixing an *older* line (a newer stable exists) automatically becomes a **maintenance** release: not marked "Latest", docker `latest` stays put, npm gets `maintenance` instead of `latest`. Carry the fix to `main` by cherry-pick (squash-merge makes repeated whole-branch merges messy) — it must land there or it regresses in the next release. See the `endatix/release-workflows` README for the full write-up.
+
 ### Versioning
 
 - **Canary**: every push to `main` publishes `<last stable + patch>-canary.<N>` (e.g. `2.1.1-canary.3` after `v2.1.0`), N derived from existing tags. A canary version names the release it's *heading toward*, which is why it's based on the next patch — semver orders `2.1.0 < 2.1.1-canary.1 < 2.1.1`.

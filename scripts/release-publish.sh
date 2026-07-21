@@ -12,10 +12,11 @@
 #                  job token with packages:write — used for the NuGet push, npm publish,
 #                  and `helm registry login` (helm does not reuse the Docker credential store)
 #   RELEASE_CHANNEL
-#                  optional: "stable" (default) or "canary" — set by the shared
-#                  release workflows (endatix/release-workflows). Canary publishes the
-#                  npm package under the `canary` dist-tag (so `latest` keeps pointing
-#                  at the newest stable) and does not move the docker `latest` tag.
+#                  optional: "stable" (default), "canary", "hotfix", or "maintenance"
+#                  — set by the shared release workflows (endatix/release-workflows).
+#                  Only "stable" moves floating pointers (docker `latest`, npm
+#                  `latest`); the others publish under their own npm dist-tag
+#                  (canary / hotfix / maintenance) and leave docker `latest` alone.
 set -euo pipefail
 
 VERSION="${1:?usage: release-publish.sh <version>}"
@@ -39,9 +40,15 @@ dotnet nuget push "build/packages/nuget/*.${VERSION}.nupkg" \
 echo "──── Publishing npm package(s) to npm.pkg.github.com ────"
 # Auth goes to the user npmrc, never committed. The registry comes from the
 # package's publishConfig (see typescript/client/*/package.json).
-# Canary builds go to the `canary` dist-tag so `latest` stays on the newest stable.
+# Floating dist-tag rule: only the stable channel may own `latest` (npm's
+# default tag). Canaries → `canary`; hotfix prerelease builds → `hotfix`;
+# maintenance releases (stables of an older line) → `maintenance`.
 NPM_TAG_ARGS=()
-if [ "$CHANNEL" = "canary" ]; then NPM_TAG_ARGS=(--tag canary); fi
+case "$CHANNEL" in
+  canary) NPM_TAG_ARGS=(--tag canary) ;;
+  hotfix) NPM_TAG_ARGS=(--tag hotfix) ;;
+  maintenance) NPM_TAG_ARGS=(--tag maintenance) ;;
+esac
 echo "//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}" >> ~/.npmrc
 for tarball in build/packages/npm/*-"${VERSION}".tgz; do
   npm publish "$tarball" "${NPM_TAG_ARGS[@]}"

@@ -24,9 +24,9 @@ name: Build, Validate & Release
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "hotfix/**"] # PRs into maintenance-line branches validate too
   push:
-    branches: [main]
+    branches: [main, "hotfix/**"] # hotfix/X.Y.x pushes publish vX.Y.Z-hotfix.N builds
   workflow_dispatch:
 
 # Serialize runs per ref so two quick merges to main can't run overlapping
