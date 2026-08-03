@@ -43,7 +43,7 @@ permissions:
 jobs:
   pipeline:
     name: Pipeline
-    uses: endatix/release-workflows/.github/workflows/canary.yml@v1
+    uses: endatix/release-workflows/.github/workflows/canary.yml@8e04473b8951790b94f7a4486e47d4e714dac9a3 # v1
     with:
       docker-image: ghcr.io/endatix/api-contracts
       java-version: "21" # release-prepare.sh runs Gradle (Node comes from the Gradle node plugin)

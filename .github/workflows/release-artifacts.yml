@@ -19,7 +19,7 @@ permissions:
 jobs:
   promote:
     if: ${{ !github.event.release.prerelease }}
-    uses: endatix/release-workflows/.github/workflows/release-artifacts.yml@v1
+    uses: endatix/release-workflows/.github/workflows/release-artifacts.yml@8e04473b8951790b94f7a4486e47d4e714dac9a3 # v1
     with:
       docker-image: ghcr.io/endatix/api-contracts
       promotion: rebuild

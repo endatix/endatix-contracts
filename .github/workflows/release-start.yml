@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   draft:
-    uses: endatix/release-workflows/.github/workflows/release-start.yml@v1
+    uses: endatix/release-workflows/.github/workflows/release-start.yml@8e04473b8951790b94f7a4486e47d4e714dac9a3 # v1
     with:
       canary-tag: ${{ inputs.canary_tag }}
       bump: ${{ inputs.bump }}
