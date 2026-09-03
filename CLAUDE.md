@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## Repository Overview
 
 This is a contract repository for the Endatix System that defines API contracts using:
@@ -10,18 +8,6 @@ This is a contract repository for the Endatix System that defines API contracts 
 The contracts serve as the source of truth for communication between Endatix services and are used to generate client/server code in multiple languages (Kotlin/JVM, .NET/C#, TypeScript).
 
 ## Architecture
-
-### Specifications Structure
-
-All API specifications live under `specifications/`:
-
-```
-specifications/
-├── endatix-api.yaml        ← Active OpenAPI YAML spec
-└── common/                 ← Shared schema components
-    ├── errors.yaml         ← ServerErrorResponse schema
-    └── pagination.yaml     ← PaginationMeta schema + query parameters
-```
 
 ### OpenAPI Specifications
 
@@ -53,12 +39,6 @@ For local use:
 Run `docker build -f Dockerfile.build -t endatix-contract-builder .` then
 `docker run --rm -u "$(id -u):$(id -g)" -v "${PWD}:/workspace" -e NUGET_USERNAME=... -e NUGET_PASSWORD=... endatix-contract-builder`
 to produce all artifacts without publishing. See `ARCHITECTURE.md` for details.
-
-### Data Model Patterns
-
-**Pagination**: Uses shared `PaginationMeta` schema:
-- `currentPage`, `pageSize`, `totalItems`, `totalPages`
-- Query parameters: `page` (default 1), `pageSize`
 
 ## Working with OpenAPI Specs
 
