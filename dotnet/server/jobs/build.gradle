@@ -1,7 +1,1 @@
 plugins { id 'endatix.openapi-codegen' }
-
-// System.Text.Json, not Newtonsoft. The consuming host serves FastEndpoints
-// alongside these controllers and configures System.Text.Json for it; a second
-// serializer in the same process would apply different casing, null and enum
-// rules depending on which framework handled the request.
-openapi.configOptions.put('useNewtonsoft', 'false')

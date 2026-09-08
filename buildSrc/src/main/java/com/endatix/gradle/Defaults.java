@@ -52,8 +52,11 @@ final class Defaults {
         ds.put("operationIsAsync",       "true");
         ds.put("operationResultTask",    "true");
         ds.put("useDateTimeOffset",      "true");
-        ds.put("useNewtonsoft",          "true");
-        ds.put("newtonsoftVersion",      "8.0.0");
+        // System.Text.Json, not Newtonsoft. A host consuming these contracts serves them
+        // alongside its own endpoints, which the platform runs on System.Text.Json; a second
+        // serializer in the same process would apply different casing, null and enum rules
+        // depending on which framework handled the request.
+        ds.put("useNewtonsoft",          "false");
         ds.put("packageCopyright",       "Copyright © 2026 Endatix");
         ds.put("packageAuthors",         "Endatix Team");
         DOTNET_SERVER = Collections.unmodifiableMap(ds);
