@@ -45,6 +45,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JobResponse'
+        '400':
+          description: >-
+            The supplied job identifier is not a valid decimal identifier.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common/errors.yaml#/components/schemas/ApiProblemDetails'
         '401':
           description: Authentication required.
         '403':
@@ -57,7 +64,7 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/ApiProblemDetails'
+                $ref: './common/errors.yaml#/components/schemas/ApiProblemDetails'
       security:
         - JWTBearerAuth: []
 components:
@@ -139,40 +146,6 @@ components:
         contentType:
           type: string
           example: text/csv
-    ApiProblemDetails:
-      type: object
-      description: RFC 7807 problem details, as returned by the platform.
-      additionalProperties: false
-      properties:
-        status:
-          type: integer
-          format: int32
-        type:
-          type: string
-        title:
-          type: string
-        instance:
-          type: string
-        traceId:
-          type: string
-        errors:
-          type: array
-          items:
-            $ref: '#/components/schemas/ApiValidationError'
-    ApiValidationError:
-      type: object
-      additionalProperties: false
-      properties:
-        name:
-          type: string
-        reason:
-          type: string
-        code:
-          type: string
-          nullable: true
-        severity:
-          type: string
-          nullable: true
   securitySchemes:
     JWTBearerAuth:
       type: http
