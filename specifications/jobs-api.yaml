@@ -1,0 +1,181 @@
+openapi: 3.0.0
+info:
+  title: Endatix Jobs API
+  description: >-
+    Status and artifacts for long-running tenant operations executed off the
+    request thread — submission exports, webhook delivery, and any other job
+    type the platform registers. Jobs are enqueued by the operation that needs
+    them; this API only reports on them.
+
+
+    Separate from the main Endatix API because the jobs runner is deployable on
+    its own: a host may execute jobs without serving the rest of the platform,
+    and a client that only polls job status should not take a dependency on the
+    whole surface.
+  version: 0.1.0
+servers:
+  - url: 'https://localhost:5001'
+paths:
+  '/api/jobs/{jobId}':
+    get:
+      tags:
+        - Jobs
+      summary: Get a background job by ID
+      description: >-
+        Returns the current state of a background job. Progress and status
+        message are advisory and may lag the true state of the work; `status` is
+        authoritative. Download metadata appears in `result` only once the job
+        has completed successfully.
+      operationId: jobsGetById
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          description: >-
+            The job identifier. A 64-bit snowflake, carried as a decimal string
+            because values exceed the range JavaScript numbers represent exactly.
+          schema:
+            type: string
+            pattern: '^[0-9]{1,19}$'
+          example: '987654321'
+      responses:
+        '200':
+          description: Job state retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '401':
+          description: Authentication required.
+        '403':
+          description: Forbidden.
+        '404':
+          description: >-
+            No such job for the authenticated tenant. Returned for a job that
+            does not exist and for one belonging to another tenant alike, so the
+            response cannot be used to probe for foreign job identifiers.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ApiProblemDetails'
+      security:
+        - JWTBearerAuth: []
+components:
+  schemas:
+    JobStatus:
+      type: string
+      description: >-
+        Lifecycle state of a job. `Completed`, `Failed`, `DeadLettered` and
+        `Canceled` are terminal; a job in any of them will not change again.
+      enum:
+        - Pending
+        - Processing
+        - Retrying
+        - Completed
+        - Failed
+        - DeadLettered
+        - Canceled
+    JobResponse:
+      type: object
+      description: Current state of a background job.
+      additionalProperties: false
+      required:
+        - id
+        - type
+        - status
+      properties:
+        id:
+          type: string
+          description: >-
+            The job identifier, as a decimal string — see the `jobId` parameter
+            for why it is not a JSON number.
+          example: '987654321'
+        type:
+          type: string
+          description: >-
+            The registered job type that determines which handler executes it,
+            e.g. `SubmissionExport` or `WebHookDelivery`.
+          example: SubmissionExport
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        progressPercentage:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+          description: >-
+            Completion estimate for display. Advisory only: a handler that
+            reports nothing stays at 0 while running normally, so this is never
+            a liveness signal.
+          example: 45
+        statusMessage:
+          type: string
+          nullable: true
+          description: Human-readable phase, when the handler reports one.
+          example: Processing 4,500 of 10,000 rows
+        result:
+          $ref: '#/components/schemas/JobResult'
+        errorMessage:
+          type: string
+          nullable: true
+          description: >-
+            Why the job failed. Set only for `Failed` and `DeadLettered`; cleared
+            when an attempt succeeds after an earlier one failed.
+    JobResult:
+      type: object
+      nullable: true
+      description: >-
+        Output of a completed job. Null until the job reaches `Completed`, and
+        for job types that produce no artifact.
+      additionalProperties: false
+      properties:
+        downloadUrl:
+          type: string
+          description: Relative path from which the artifact can be fetched.
+          example: /api/jobs/987654321/download
+        fileName:
+          type: string
+          example: submissions-100.csv
+        contentType:
+          type: string
+          example: text/csv
+    ApiProblemDetails:
+      type: object
+      description: RFC 7807 problem details, as returned by the platform.
+      additionalProperties: false
+      properties:
+        status:
+          type: integer
+          format: int32
+        type:
+          type: string
+        title:
+          type: string
+        instance:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiValidationError'
+    ApiValidationError:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        reason:
+          type: string
+        code:
+          type: string
+          nullable: true
+        severity:
+          type: string
+          nullable: true
+  securitySchemes:
+    JWTBearerAuth:
+      type: http
+      description: Enter a JWT token to authorize the requests...
+      scheme: bearer
+      bearerFormat: JWT
