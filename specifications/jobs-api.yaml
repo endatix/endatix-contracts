@@ -121,31 +121,28 @@ components:
           description: Human-readable phase, when the handler reports one.
           example: Processing 4,500 of 10,000 rows
         result:
-          $ref: '#/components/schemas/JobResult'
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: >-
+            What the job produced, in the shape its handler wrote. Null until the
+            job completes, and for job types that produce nothing.
+
+
+            Deliberately unconstrained. One queue serves every job type, and they
+            produce different things — an export produces a file, a webhook
+            delivery produces a response code — so there is no single shape this
+            operation could promise. Each job type documents its own; a caller
+            already knows which type it asked about from `type`.
+          example:
+            fileName: submissions-100.csv
+            contentType: text/csv
         errorMessage:
           type: string
           nullable: true
           description: >-
             Why the job failed. Set only for `Failed` and `DeadLettered`; cleared
             when an attempt succeeds after an earlier one failed.
-    JobResult:
-      type: object
-      nullable: true
-      description: >-
-        Output of a completed job. Null until the job reaches `Completed`, and
-        for job types that produce no artifact.
-      additionalProperties: false
-      properties:
-        downloadUrl:
-          type: string
-          description: Relative path from which the artifact can be fetched.
-          example: /api/jobs/987654321/download
-        fileName:
-          type: string
-          example: submissions-100.csv
-        contentType:
-          type: string
-          example: text/csv
   securitySchemes:
     JWTBearerAuth:
       type: http
