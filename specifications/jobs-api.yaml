@@ -24,8 +24,15 @@ paths:
       description: >-
         Returns the current state of a background job. Progress and status
         message are advisory and may lag the true state of the work; `status` is
-        authoritative. Download metadata appears in `result` only once the job
-        has completed successfully.
+        authoritative.
+
+
+        The response carries nothing about what the job produced. One queue
+        serves every job type, so the only shape this operation could promise
+        across all of them is a free-form object, which a caller cannot read
+        without knowledge this contract does not carry. A job type whose output
+        a caller needs exposes it through the operation that owns that output,
+        where it can be typed.
       operationId: jobsGetById
       parameters:
         - name: jobId
@@ -120,23 +127,6 @@ components:
           nullable: true
           description: Human-readable phase, when the handler reports one.
           example: Processing 4,500 of 10,000 rows
-        result:
-          type: object
-          nullable: true
-          additionalProperties: true
-          description: >-
-            What the job produced, in the shape its handler wrote. Null until the
-            job completes, and for job types that produce nothing.
-
-
-            Deliberately unconstrained. One queue serves every job type, and they
-            produce different things — an export produces a file, a webhook
-            delivery produces a response code — so there is no single shape this
-            operation could promise. Each job type documents its own; a caller
-            already knows which type it asked about from `type`.
-          example:
-            fileName: submissions-100.csv
-            contentType: text/csv
         errorMessage:
           type: string
           nullable: true
