@@ -1,0 +1,171 @@
+openapi: 3.0.0
+info:
+  title: Endatix WebHook Delivery API
+  description: >-
+    The API a webhook delivery worker exposes to the Endatix platform. When the
+    outbox relay claims an event that carries webhooks, the platform's doorbell
+    asks the worker to deliver it and returns; the worker resolves the tenant's
+    endpoints, sends the webhooks and owns the retrying.
+
+
+    Identifiers only cross this boundary. The worker reads the event payload and
+    the endpoint configuration from the platform's database at send time, so a
+    request carries nothing that would have to be kept in step with them, and
+    nothing secret.
+
+
+    Separate from the main Endatix API because the direction is reversed: here
+    the platform is the client and the worker is the server. A worker implements
+    this contract and nothing else, whatever engine it delivers with.
+  version: 0.1.0
+servers:
+  - url: 'http://localhost:8081'
+    description: Worker, as reached from an Endatix host on the same machine.
+paths:
+  /webhook-deliveries:
+    post:
+      tags:
+        - WebHookDeliveries
+      summary: Request delivery of one event's webhooks
+      description: >-
+        Asks the worker to deliver the webhooks of one outbox message. The
+        worker answers as soon as the delivery is durably recorded, never when
+        the webhooks have been sent: delivery continues, and retries, after the
+        response.
+
+
+        The operation is idempotent per outbox message. A repeated request for a
+        message the worker is already delivering, or has finished delivering, is
+        accepted and starts nothing, so the platform may ask again whenever it is
+        unsure — as it is after a crash between sending this request and
+        recording that it was sent.
+
+
+        Any answer other than `200` or `202` leaves the outbox message unsent,
+        and the platform asks again under its own retry policy. A worker that
+        cannot reach its engine therefore answers `503` rather than accepting
+        work it cannot record.
+      operationId: webhookDeliveriesRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebHookDeliveryRequest'
+      responses:
+        '202':
+          description: Delivery recorded; the webhooks will be sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebHookDeliveryResponse'
+        '200':
+          description: >-
+            Delivery of this outbox message was already recorded; nothing was
+            started. The body identifies the existing delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebHookDeliveryResponse'
+        '400':
+          description: >-
+            The request is not a valid delivery request: an identifier is not a
+            positive decimal integer, or the event type is not one that carries
+            webhooks.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common/errors.yaml#/components/schemas/ApiProblemDetails'
+        '401':
+          description: The worker key is missing or wrong.
+        '503':
+          description: >-
+            The worker cannot record the delivery at the moment, because the
+            engine it depends on is unreachable. The platform retries.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common/errors.yaml#/components/schemas/ApiProblemDetails'
+      security:
+        - WorkerApiKey: []
+components:
+  schemas:
+    WebHookEventType:
+      type: string
+      description: >-
+        The Endatix integration events that carry webhooks, in the dotted form
+        the outbox stores. A worker rejects any other value with `400`, so both
+        sides regenerate from this contract when the platform adds an event.
+      enum:
+        - form.created
+        - form.updated
+        - form.enabled_state_changed
+        - form.deleted
+        - submission.completed
+      example: form.created
+    WebHookDeliveryRequest:
+      type: object
+      description: >-
+        One outbox message to deliver. Every identifier is a 64-bit snowflake
+        carried as a decimal string, because the values exceed the range
+        JavaScript numbers represent exactly.
+      additionalProperties: false
+      required:
+        - tenantId
+        - outboxMessageId
+        - eventType
+      properties:
+        tenantId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+          description: >-
+            The tenant the event belongs to, and the only tenant whose
+            configuration and data the worker may read for it. Never `0`, which
+            the platform reads as "no tenant".
+          example: '7'
+        outboxMessageId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+          description: >-
+            The outbox message being delivered. It identifies the unit of work:
+            two requests carrying the same value are the same delivery, and the
+            worker sends it as the `X-Endatix-Hook-Id` header of every webhook,
+            which is what lets a receiver discard a repeated one.
+          example: '555'
+        eventType:
+          $ref: '#/components/schemas/WebHookEventType'
+        formId:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+          nullable: true
+          description: >-
+            The form the event concerns, when it concerns one. The worker
+            prefers that form's webhook settings over the tenant's, so omitting
+            it for an event that has one would deliver to the wrong endpoints.
+          example: '42'
+    WebHookDeliveryResponse:
+      type: object
+      description: Identifies the delivery the worker recorded for an outbox message.
+      additionalProperties: false
+      required:
+        - deliveryId
+      properties:
+        deliveryId:
+          type: string
+          description: >-
+            The worker's identifier for this delivery, stable for the outbox
+            message: the same request answered `202` and `200` names the same
+            delivery. Opaque to the platform, and meaningful in the worker's own
+            tooling, so support can follow a delivery from an Endatix log line
+            into the worker.
+          example: webhook-7-555
+  securitySchemes:
+    WorkerApiKey:
+      type: apiKey
+      in: header
+      name: X-Endatix-Worker-Key
+      description: >-
+        Shared secret, configured on both sides, and the worker API's only
+        credential: the platform calls it as itself, not as a tenant or a user,
+        so no Endatix token is involved. A worker is reachable only from the
+        platform, never from the internet.

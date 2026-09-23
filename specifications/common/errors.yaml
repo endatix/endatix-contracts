@@ -17,3 +17,68 @@ components:
         requestId:
           type: string
           description: 'A unique identifier for the request that resulted in the error. This can be useful for troubleshooting and support.'
+
+    ApiProblemDetails:
+      type: object
+      description: >-
+        RFC 7807 problem response. One shape for every error the platform
+        returns — handler failures, request validation, and unhandled
+        exceptions alike.
+
+
+        Named `ApiProblemDetails` rather than `ProblemDetails` because the
+        generated .NET controllers import `Microsoft.AspNetCore.Mvc`, whose own
+        `ProblemDetails` would make the reference ambiguous.
+      properties:
+        type:
+          type: string
+          description: >-
+            URI identifying the problem kind, normally the RFC 9110 section for
+            the status code. Optional: streaming endpoints emit a partial body
+            carrying only `status` and `detail`.
+          example: 'https://www.rfc-editor.org/rfc/rfc9110.html#name-404-not-found'
+        title:
+          type: string
+          description: Short, human-readable summary of the problem kind.
+          example: Resource not found
+        status:
+          type: integer
+          format: int32
+          description: The HTTP status code, repeated in the body.
+          example: 404
+        detail:
+          type: string
+          description: >-
+            What went wrong for this occurrence. The platform always sends it,
+            falling back to the title when a result carries no errors, but
+            ASP.NET's own writers for authentication and routing failures omit
+            it — so a client must tolerate its absence.
+          example: No job was found with the supplied identifier.
+        instance:
+          type: string
+          description: Path of the request that produced the problem.
+          example: /api/jobs/987654321
+        traceId:
+          type: string
+          description: >-
+            W3C trace identifier for the request, for correlating the response
+            with server logs.
+          example: '00-a205a43f4266cda2a28d50f604008b80-3b5639c3b699583b-00'
+        errorCode:
+          type: string
+          description: >-
+            Machine-readable discriminator for programmatic handling, when the
+            producer supplies one.
+          example: EmailValidator
+        fields:
+          type: object
+          description: >-
+            Validation messages keyed by the property that failed. Present only
+            when the request itself was rejected.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            email:
+              - "'email' is not a valid email address."

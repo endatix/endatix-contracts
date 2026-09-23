@@ -16,6 +16,7 @@ rootProject.name = "endatix-contracts"
 // ── .NET subprojects (generation config only, no compilation) ──────────────
 include("dotnet:client:endatix")
 include("dotnet:server:endatix")
+include("dotnet:server:webhook-delivery")
 
 // ── TypeScript subprojects (Orval client SDKs) ────────────────────────────
 include("typescript:client:endatix")
