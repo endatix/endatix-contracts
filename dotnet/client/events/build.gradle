@@ -1,0 +1,56 @@
+import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
+
+plugins { id 'endatix.openapi-codegen' }
+
+openapi {
+    packageName.set('Endatix.Events.Contracts')
+    configOptions.set([library: 'generichost'])
+}
+
+def modelsOnly = [models: '', modelDocs: 'false', modelTests: 'false', supportingFiles: 'Option.cs']
+def versionArg = "-p:Version=${project.version}"
+
+// Gradle tracks only the entry spec by itself, not the files it references.
+['validate', 'generate'].each { name ->
+    tasks.named(name) {
+        inputs.dir(rootProject.file('specifications/events')).withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+}
+
+tasks.named('generate') {
+    globalProperties.set(modelsOnly)
+    cleanupOutput.set(true)
+}
+
+// The generated project file pulls in the HTTP client's packages; src/ holds one without dependencies.
+tasks.named('dotnetBuild') {
+    workingDir = file('src')
+    args versionArg
+}
+tasks.named('dotnetPack') {
+    workingDir = file('src')
+    args versionArg
+}
+
+tasks.register('generateTestModels', GenerateTask) {
+    description = 'Generate the test-only models that cover optional fields'
+    generatorName.set('csharp')
+    inputSpec.set(file('test/optional-fields.yaml'))
+    outputDir.set(layout.buildDirectory.dir('generated-test'))
+    globalProperties.set(modelsOnly)
+    cleanupOutput.set(true)
+    configOptions.set(tasks.named('generate', GenerateTask).flatMap { it.configOptions }.map {
+        it + [packageName: 'Endatix.Events.Contracts.Tests.Generated']
+    })
+}
+
+// After dotnetPack: both build the same project, so they must not run at the same time.
+tasks.register('dotnetTest', Exec) {
+    group = 'verification'
+    description = 'Test the event examples and the generated event models'
+    dependsOn 'dotnetPack', 'generateTestModels'
+    workingDir = file('test')
+    commandLine 'dotnet', 'test', '-c', 'Release', versionArg
+}
+
+tasks.named('check') { dependsOn 'dotnetTest' }
