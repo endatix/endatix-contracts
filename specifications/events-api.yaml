@@ -4,9 +4,10 @@ info:
   description: >-
     The events Endatix sends through its message broker. A message is a CloudEvents 1.0 JSON object;
     each entry describes the `data` of one event version. There is no HTTP endpoint behind an entry:
-    the path is the CloudEvents `type` followed by the version, and the request body is what a
-    consumer receives.
+    the path is the CloudEvents `type` followed by the version.
   version: 1.0.0
+# Each entry names its schema twice, as request and as response, because the compatibility check
+# only reports some breaking changes in a request and others in a response.
 paths:
   /submission.updated.v1:
     post:
@@ -19,5 +20,9 @@ paths:
             schema:
               $ref: './events/submission.updated.v1.yaml#/components/schemas/SubmissionUpdatedV1'
       responses:
-        default:
-          description: Not used. OpenAPI requires a response.
+        '200':
+          description: The same data
+          content:
+            application/json:
+              schema:
+                $ref: './events/submission.updated.v1.yaml#/components/schemas/SubmissionUpdatedV1'

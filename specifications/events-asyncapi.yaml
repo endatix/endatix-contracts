@@ -15,29 +15,26 @@ channels:
             - $ref: '#/components/schemas/CloudEvent'
             - type: object
               properties:
+                type: { const: submission.updated }
                 data:
                   $ref: './events/submission.updated.v1.yaml#/components/schemas/SubmissionUpdatedV1'
         examples:
           - payload:
               $ref: './events/submission.updated.v1.example.json'
-operations:
-  sendSubmissionUpdated:
-    action: send
-    channel:
-      $ref: '#/channels/submission.updated'
 components:
   schemas:
     CloudEvent:
+      description: On purpose stricter than CloudEvents 1.0, which makes time, datacontenttype, dataschema and data optional.
       type: object
       required: [specversion, id, source, type, time, datacontenttype, dataschema, data]
       properties:
-        specversion: { const: '1.0' }
+        specversion: { type: string, enum: ['1.0'] }
         id: { type: string, minLength: 1, description: The same each time one event is delivered. }
-        source: { type: string, format: uri-reference }
-        type: { type: string }
+        source: { type: string, minLength: 1, format: uri-reference }
+        type: { type: string, minLength: 1 }
         time: { type: string, format: date-time }
-        datacontenttype: { const: application/json }
-        dataschema: { type: string, format: uri, description: Ends with the event name and version. }
+        datacontenttype: { type: string, enum: [application/json] }
+        dataschema: { type: string, format: uri, description: Identifies the schema of data. Ends with its file name. }
         tenantid: { type: string, description: The tenant the event belongs to. }
         traceparent: { type: string, description: W3C trace context of the change behind the event. }
         data: { type: object }

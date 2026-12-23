@@ -14,6 +14,10 @@ VERSION="${1:?usage: release-prepare.sh <version>}"
 # pushed too — that's exactly what happened in the v1.0.0 release).
 rm -rf build/packages/nuget build/packages/npm build/packages/helm
 
+echo "──── Checking events compatibility ────"
+scripts/check-events-compatibility.test.sh
+scripts/check-events-compatibility.sh
+
 echo "──── Repacking all packages at version ${VERSION} ────"
 # Regenerates code and packs:
 #   build/packages/nuget/*.nupkg   (.NET server contract + client)

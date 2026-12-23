@@ -7,15 +7,9 @@ namespace Endatix.Events.Contracts.Tests;
 
 public class EventReadingTests
 {
-    private static readonly JsonSerializerOptions _options = new()
+    private static readonly JsonSerializerOptions _options = new(EventJson.Options)
     {
-        Converters =
-        {
-            new SubmissionUpdatedV1JsonConverter(),
-            new SubmissionUpdatedV1ChangeJsonConverter(),
-            new OptionalFieldsJsonConverter(),
-            new SourceJsonConverter()
-        }
+        Converters = { new OptionalFieldsJsonConverter(), new SourceJsonConverter() }
     };
 
     [Theory]

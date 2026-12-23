@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NSwag;
 using Xunit;
 
@@ -16,30 +17,77 @@ public class EventExampleTests
     public async Task Example_OfEachEventVersion_MatchesItsSchema(string eventVersion)
     {
         // Arrange
-        var schemaName = string.Concat(eventVersion.Split('.').Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
         var document = await OpenApiYamlDocument.FromFileAsync(Path.Combine(_specifications, "events", $"{eventVersion}.yaml"));
-        var schema = document.Components.Schemas[schemaName];
-        using var example = JsonDocument.Parse(
-            await File.ReadAllTextAsync(Path.Combine(_specifications, "events", $"{eventVersion}.example.json")));
+        var schema = document.Components.Schemas[SchemaName(eventVersion)];
+        var example = await ReadExampleAsync(eventVersion);
 
         // Act
-        var errors = schema.Validate(example.RootElement.GetProperty("data").GetRawText());
+        var errors = schema.Validate(example["data"]!.ToJsonString());
 
         // Assert
         Assert.Empty(errors);
         Assert.NotEmpty(schema.Validate("{}"));
-        Assert.Equal(eventVersion[..eventVersion.LastIndexOf('.')], example.RootElement.GetProperty("type").GetString());
-        Assert.EndsWith($"/{eventVersion}.json", example.RootElement.GetProperty("dataschema").GetString());
     }
 
     [Theory]
     [MemberData(nameof(EventVersions))]
-    public async Task EntryDocument_ForEachEventVersion_ListsIt(string eventVersion)
+    public async Task Example_OfEachEventVersion_MatchesTheEnvelope(string eventVersion)
     {
+        // Arrange
+        // The schema library reads the components of OpenAPI documents only.
+        var asyncApi = await File.ReadAllTextAsync(Path.Combine(_specifications, "events-asyncapi.yaml"));
+        var document = await OpenApiYamlDocument.FromYamlAsync(asyncApi.Replace("asyncapi: 3.0.0", "openapi: 3.0.3"));
+        var envelope = document.Components.Schemas["CloudEvent"];
+        var example = await ReadExampleAsync(eventVersion);
+
         // Act
-        var entryDocument = await File.ReadAllTextAsync(Path.Combine(_specifications, "events-api.yaml"));
+        var errors = envelope.Validate(example.ToJsonString());
 
         // Assert
-        Assert.Contains($"  /{eventVersion}:", entryDocument);
+        Assert.Empty(errors);
+        Assert.NotEmpty(envelope.Validate("{}"));
+        Assert.Equal(EventType(eventVersion), (string?)example["type"]);
+        Assert.EndsWith($"/{eventVersion}.yaml", (string?)example["dataschema"]);
     }
+
+    [Theory]
+    [MemberData(nameof(EventVersions))]
+    public async Task Example_ReadAndWrittenBack_StaysTheSame(string eventVersion)
+    {
+        // Arrange
+        var bodyType = typeof(EventJson).Assembly.GetType($"Endatix.Events.Contracts.Model.{SchemaName(eventVersion)}", throwOnError: true)!;
+        var data = (await ReadExampleAsync(eventVersion))["data"]!;
+
+        // Act
+        var body = JsonSerializer.Deserialize(data.ToJsonString(), bodyType, EventJson.Options);
+        var written = JsonSerializer.Serialize(body, bodyType, EventJson.Options);
+
+        // Assert
+        Assert.True(JsonNode.DeepEquals(data, JsonNode.Parse(written)), written);
+    }
+
+    [Theory]
+    [MemberData(nameof(EventVersions))]
+    public async Task EntryDocuments_ForEachEventVersion_ListIt(string eventVersion)
+    {
+        // Act
+        var openApi = await File.ReadAllTextAsync(Path.Combine(_specifications, "events-api.yaml"));
+        var asyncApi = await File.ReadAllTextAsync(Path.Combine(_specifications, "events-asyncapi.yaml"));
+
+        // Assert
+        var schemaReference = $"$ref: './events/{eventVersion}.yaml#/components/schemas/{SchemaName(eventVersion)}'";
+        Assert.Contains($"  /{eventVersion}:", openApi);
+        Assert.Equal(2, openApi.Split(schemaReference).Length - 1);
+        Assert.Contains($"  {eventVersion}:", asyncApi);
+        Assert.Contains($"type: {{ const: {EventType(eventVersion)} }}", asyncApi);
+        Assert.Contains(schemaReference, asyncApi);
+    }
+
+    private static string EventType(string eventVersion) => eventVersion[..eventVersion.LastIndexOf('.')];
+
+    private static string SchemaName(string eventVersion) =>
+        string.Concat(eventVersion.Split('.').Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+
+    private static async Task<JsonNode> ReadExampleAsync(string eventVersion) =>
+        JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(_specifications, "events", $"{eventVersion}.example.json")))!;
 }

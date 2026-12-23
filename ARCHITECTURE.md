@@ -32,6 +32,7 @@ The custom plugin lives in [`buildSrc/`](buildSrc/) and is implemented in plain 
 │   └── release-artifacts.yml               ← publish stable artifacts on draft publish
 ├── scripts/                                ← The release "contract" (repo-specific part)
 │   ├── release-prepare.sh                  ← repack all artifacts at the release version
+│   ├── check-events-compatibility.sh       ← fails on a breaking change to a published event (+ .test.sh)
 │   └── release-publish.sh                  ← push NuGet + npm + Docker image + Helm chart
 │
 ├── specifications/                         ← All API specifications
@@ -221,11 +222,13 @@ The events Endatix sends through its message broker are CloudEvents 1.0 JSON mes
 | `specifications/events-api.yaml` | One entry per event version, named by the CloudEvents `type` and the version |
 | `specifications/events/<type>.v<N>.yaml` | The schemas of that version |
 | `specifications/events/<type>.v<N>.example.json` | A full example message |
-| `specifications/events-asyncapi.yaml` | Refers to the same schemas and examples, for AsyncAPI viewers |
+| `specifications/events-asyncapi.yaml` | Refers to the same schemas and examples, for AsyncAPI viewers; describes the message around `data` |
 
-The entries sit under `paths` although no HTTP endpoint exists. OpenAPI 3.1 has `webhooks` for this, but with 3.1 the generator copies schemas from other files into the referring type, and the fixed lists lose their own C# type and converter. A document with schemas only would generate the same code, but API comparison tools compare what `paths` uses.
+The entries sit under `paths` although no HTTP endpoint exists. OpenAPI 3.1 has `webhooks` for this, but with 3.1 the generator copies schemas from other files into the referring type, and the fixed lists lose their own C# type and converter.
 
-The leaf `:dotnet:client:events` generates models only. It has its own project file because the generated one depends on the HTTP client packages. Its `check` task tests that each example matches its schema and that the generated types refuse invalid messages.
+The `dataschema` of a message ends with the schema's file name. Treat it as an identifier: the schemas are not published at that address yet.
+
+The leaf `:dotnet:client:events` generates models only. It has its own project file because the generated one depends on the HTTP client packages. `src/EventJson.cs` is hand-written and finds every generated converter by itself. The leaf's `check` task tests each example against its schema, the message around it, and the generated type.
 
 ### Rules
 
@@ -233,15 +236,21 @@ The leaf `:dotnet:client:events` generates models only. It has its own project f
 - Ids are strings.
 - A published version only changes in ways that keep its consumers working. Adding an optional field is allowed. Removing, renaming, retyping or requiring a field, or adding a value to a fixed list, needs a new version.
 
+[`scripts/check-events-compatibility.sh`](scripts/check-events-compatibility.sh) enforces the last rule against the last stable release. `release-prepare.sh` runs it on every PR and release; `./gradlew build` does not. It uses [oasdiff](https://github.com/oasdiff/oasdiff), pinned by version and checksum.
+
 ### Adding an event
 
+Two new files and one entry in two others. No C# or Gradle edits.
+
 1. Create `specifications/events/<type>.v1.yaml`. Name the schema after the file: `submission.updated.v1` becomes `SubmissionUpdatedV1`. Give each fixed list its own schema with the same prefix; a list written inline gets no converter.
-2. Add the example next to it, and an entry in `events-api.yaml` and in `events-asyncapi.yaml`.
-3. Run `./gradlew :dotnet:client:events:build`.
+2. Create the example next to it, `<type>.v1.example.json`.
+3. Add an entry to `specifications/events-api.yaml`.
+4. Add a message to `specifications/events-asyncapi.yaml`.
+5. Run `./gradlew :dotnet:client:events:build`. It fails when one of the four is missing or does not match.
 
 ### Changing an event
 
-Add an optional field to the version's file and to its example. For anything else, copy the files to the next version, rename the schemas, and add the new version next to the old one. Keep the old version while a consumer reads it.
+Add an optional field to the version's file and to its example. For anything else, add the next version with the steps above and keep the old one while a consumer reads it. To remove a version, mark its entry in `events-api.yaml` `deprecated: true`, publish a stable release, and remove it after that.
 
 ## Per-Leaf Overrides
 

@@ -3,6 +3,10 @@
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Keeps build-machine paths and the commit of this private repo out of the assembly. -->
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
     <Authors>Endatix Team</Authors>
     <Description>The bodies of the events Endatix sends through its message broker, generated from their OpenAPI schemas.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -10,6 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="EventJson.cs" />
     <Compile Include="../build/generated/src/Endatix.Events.Contracts/**/*.cs" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="../../../../specifications/events*.yaml" Pack="true" PackagePath="specifications/" />

@@ -5,7 +5,7 @@
   "type": "submission.updated",
   "time": "2026-01-15T09:30:00Z",
   "datacontenttype": "application/json",
-  "dataschema": "https://docs.endatix.com/schemas/submission.updated.v1.json",
+  "dataschema": "https://docs.endatix.com/schemas/submission.updated.v1.yaml",
   "tenantid": "12",
   "traceparent": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01",
   "data": {
