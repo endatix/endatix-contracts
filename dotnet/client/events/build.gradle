@@ -44,31 +44,13 @@ tasks.register('generateTestModels', GenerateTask) {
     })
 }
 
-// The same assembly without the private repo's URL and commit, which GitHub Packages needs and nuget.org
-// must not show. Its file name has no version, so the GitHub Packages push (*.<version>.nupkg) skips it.
-tasks.register('dotnetPackNugetOrg', Exec) {
-    group = 'build'
-    description = 'Pack the nuget.org copy of the package'
-    dependsOn 'dotnetPack'
-    def outputDir = layout.buildDirectory.dir('nuget-org').get().asFile
-    def packagesDir = rootProject.layout.buildDirectory.dir('packages/nuget').get().asFile
-    def packed = new File(outputDir, "Endatix.Events.Contracts.${project.version}.nupkg")
-    workingDir = file('src')
-    commandLine 'dotnet', 'pack', '-c', 'Release', '--no-build', '--output', outputDir.path,
-            versionArg, "-p:NuspecOutputPath=${outputDir.path}/", '-p:EnableSourceControlManagerQueries=false'
-    doLast {
-        new File(packagesDir, 'Endatix.Events.Contracts.nupkg').bytes = packed.bytes
-    }
-}
-
-// After the packs: all build the same project, so they must not run at the same time.
+// After dotnetPack: both build the same project, so they must not run at the same time.
 tasks.register('dotnetTest', Exec) {
     group = 'verification'
     description = 'Test the event examples and the generated event models'
-    dependsOn 'dotnetPackNugetOrg', 'generateTestModels'
+    dependsOn 'dotnetPack', 'generateTestModels'
     workingDir = file('test')
     commandLine 'dotnet', 'test', '-c', 'Release', versionArg
 }
 
-tasks.named('assemble') { dependsOn 'dotnetPackNugetOrg' }
 tasks.named('check') { dependsOn 'dotnetTest' }

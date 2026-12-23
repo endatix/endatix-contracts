@@ -3,9 +3,8 @@
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- Keeps build-machine paths and the commit of this private repo out of the assembly. -->
+    <!-- Keeps build-machine paths out of the assembly. -->
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <DebugType>none</DebugType>
     <Authors>Endatix Team</Authors>
     <Description>The bodies of the events Endatix sends through its message broker, generated from their OpenAPI schemas.</Description>

@@ -15,10 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AssemblyMetadata Include="RepositoryRoot" Value="$([MSBuild]::NormalizeDirectory($(MSBuildThisFileDirectory), ../../../..))" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="../src/Endatix.Events.Contracts.csproj" />
     <Compile Include="../build/generated-test/src/**/*.cs" LinkBase="Generated" />
     <None Include="../../../../specifications/events*.yaml" LinkBase="specifications" CopyToOutputDirectory="Always" />

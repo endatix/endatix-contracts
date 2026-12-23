@@ -27,12 +27,14 @@ jobs:
       dotnet-version: "8.x"
       upload-nuget-artifacts: true # hand the .nupkg files to publish-nuget-org
 
-  # Only Endatix.Events.Contracts is public. The login must run in this repo's own
+  # Only Endatix.Events.Contracts goes to nuget.org. The login must run in this repo's own
   # workflow: the nuget.org trusted publishing policy names this repo and this file.
   publish-nuget-org:
     name: Publish Endatix.Events.Contracts to nuget.org
     needs: promote
-    if: ${{ !github.event.release.prerelease }}
+    # The events get their own version, from 1.0.0. A version on nuget.org can't be
+    # deleted, so the 3.x versions all packages share now must never get there.
+    if: ${{ !github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v1.') }}
     runs-on: ubuntu-latest
     environment:
       name: Production # matches the Infisical OIDC identity binding
@@ -46,8 +48,7 @@ jobs:
           name: nuget-packages-${{ github.event.release.tag_name }}
           path: packages
 
-      # Fail loud rather than push the wrong package, or nothing. The copy for
-      # nuget.org has no version in its file name (dotnet/client/events/build.gradle).
+      # Fail loud rather than push the wrong package, or nothing.
       - name: 🔎 Check the package
         env:
           TAG: ${{ github.event.release.tag_name }}
@@ -58,13 +59,8 @@ jobs:
             echo "::error::${TAG} is not a stable version" >&2
             exit 1
           fi
-          nuspec="$(unzip -p packages/Endatix.Events.Contracts.nupkg Endatix.Events.Contracts.nuspec)"
-          if ! grep -qF "<version>${VERSION}</version>" <<< "$nuspec"; then
-            echo "::error::The package for nuget.org is not version ${VERSION}" >&2
-            exit 1
-          fi
-          if grep -qF "<repository" <<< "$nuspec"; then
-            echo "::error::The package for nuget.org names the private repository" >&2
+          if [ ! -f "packages/Endatix.Events.Contracts.${VERSION}.nupkg" ]; then
+            echo "::error::No Endatix.Events.Contracts ${VERSION} in the artifact" >&2
             exit 1
           fi
 
@@ -88,8 +84,9 @@ jobs:
       - name: 🚀 Push to nuget.org
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          dotnet nuget push packages/Endatix.Events.Contracts.nupkg \
+          dotnet nuget push "packages/Endatix.Events.Contracts.${TAG#v}.nupkg" \
             -k "$NUGET_API_KEY" \
             -s https://api.nuget.org/v3/index.json \
             --skip-duplicate

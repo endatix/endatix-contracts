@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NJsonSchema;
@@ -97,6 +98,20 @@ public class EventExampleTests
         Assert.Contains($"  {eventVersion}:", asyncApi);
         Assert.Contains($"type: {{ const: {EventType(eventVersion)} }}", asyncApi);
         Assert.Contains(schemaReference, asyncApi);
+    }
+
+    [Fact]
+    public void Assembly_HoldsNoBuildPath()
+    {
+        // Arrange
+        var output = AppContext.BaseDirectory;
+        var repositoryRoot = output[..output.LastIndexOf(Path.Combine("dotnet", "client", "events"), StringComparison.Ordinal)];
+
+        // Act
+        var assembly = Encoding.Latin1.GetString(File.ReadAllBytes(typeof(EventJson).Assembly.Location));
+
+        // Assert
+        Assert.DoesNotContain(repositoryRoot, assembly);
     }
 
     private static void AddWithReferenced(JsonSchema? schema, HashSet<JsonSchema> used)
