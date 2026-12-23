@@ -10,13 +10,16 @@
     <Authors>Endatix Team</Authors>
     <Description>The bodies of the events Endatix sends through its message broker, generated from their OpenAPI schemas.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://endatix.com</PackageProjectUrl>
+    <PackageTags>endatix;events;cloudevents;contracts</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="EventJson.cs" />
     <Compile Include="../build/generated/src/Endatix.Events.Contracts/**/*.cs" />
-    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="README.md;icon.png" Pack="true" PackagePath="/" />
     <None Include="../../../../specifications/events*.yaml" Pack="true" PackagePath="specifications/" />
     <None Include="../../../../specifications/events/**" Pack="true" PackagePath="specifications/events/" />
   </ItemGroup>

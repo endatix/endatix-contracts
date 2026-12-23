@@ -51,6 +51,12 @@ case "$CHANNEL" in
 esac
 echo "//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}" >> ~/.npmrc
 for tarball in build/packages/npm/*-"${VERSION}".tgz; do
+  # npm refuses to publish a version twice, which would stop a re-run of a half-finished release here.
+  package="$(tar -xzOf "$tarball" package/package.json | jq -r .name)"
+  if npm view "${package}@${VERSION}" version --registry https://npm.pkg.github.com > /dev/null 2>&1; then
+    echo "${package}@${VERSION} is already published, skipping"
+    continue
+  fi
   npm publish "$tarball" "${NPM_TAG_ARGS[@]}"
 done
 

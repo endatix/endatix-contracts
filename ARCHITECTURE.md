@@ -401,16 +401,17 @@ Stable releases never happen from a push. To cut one:
 1. Actions → **Start Stable Release** ([`release-start.yml`](.github/workflows/release-start.yml)) → choose the bump (major/minor/patch) and optionally a specific canary tag (default: newest). This creates a **draft** GitHub release pinned to that canary's commit, with aggregated notes covering everything since the last stable.
 2. Review and edit the notes in the GitHub UI — no tag or artifacts exist yet. (Deleting the draft abandons the release.)
 3. Click **Publish release** — GitHub creates the `vX.Y.Z` tag and [`release-artifacts.yml`](.github/workflows/release-artifacts.yml) rebuilds at that commit (`promotion: rebuild` — NuGet/npm bake the version into the artifact, so unlike a docker image they can't be digest-retagged) and publishes all artifacts as stable: docker `latest` and the npm `latest` dist-tag move.
+4. The `publish-nuget-org` job in the same workflow then pushes `Endatix.Events.Contracts` to nuget.org. Canaries and hotfix builds never go there. If a job fails, use **Re-run failed jobs**: versions that are already published are skipped.
 
 ### Published Packages
 
-All packages live in **GitHub Packages** under the `endatix` org:
+All packages live in **GitHub Packages** under the `endatix` org. `Endatix.Events.Contracts` is also public on nuget.org, from a second pack without this private repo's URL and commit; a test in the build checks that copy:
 
 | Package                                   | Registry |
 |-------------------------------------------|----------|
 | `Endatix.Api.Server.Contract` (NuGet)     | `nuget.pkg.github.com/endatix` |
 | `Endatix.Api.Client` (NuGet)              | `nuget.pkg.github.com/endatix` |
-| `Endatix.Events.Contracts` (NuGet)        | `nuget.pkg.github.com/endatix` |
+| `Endatix.Events.Contracts` (NuGet)        | `nuget.pkg.github.com/endatix`; stable versions also on nuget.org |
 | `@endatix/api-client` (npm)               | `npm.pkg.github.com` |
 | `ghcr.io/endatix/api-contracts` (Docker)  | GitHub Container Registry |
 | `oci://ghcr.io/endatix/charts/endatix-contracts` (Helm) | GitHub Container Registry (OCI) |
@@ -443,8 +444,9 @@ GHCR images/charts are anonymously pullable when public. **NuGet and npm downloa
 | Secret | Used for |
 |--------|----------|
 | `ENDATIX_PROJECT_AUTOMATIONS_APP_ID` / `ENDATIX_PROJECT_AUTOMATIONS_PRIVATE_KEY` | GitHub App token for tags/releases |
+| `ENDATIX_NUGET_ORG_USERNAME` | nuget.org profile name for the login in `publish-nuget-org` |
 
-All package pushes use the workflow's own `GITHUB_TOKEN` — no registry secrets needed.
+Pushes to GitHub Packages use the workflow's own `GITHUB_TOKEN`. The nuget.org push uses a short-lived key from trusted publishing. No registry key is stored.
 
 ### Hotfixes
 
