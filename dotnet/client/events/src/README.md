@@ -4,7 +4,8 @@ C# types for the `data` of the events Endatix sends through its message broker. 
 CloudEvents 1.0 JSON. The YAML schemas and an example of each message are in the package's
 `specifications/` folder.
 
-Check the CloudEvents `type`, and the version at the end of `dataschema`. Then read `data` with
+Check the CloudEvents `type`, and the version at the end of `dataschema`. `dataschema` only identifies
+the schema; the file is not served at that address yet. Then read `data` with
 `EventJson.Options`:
 
 ```csharp

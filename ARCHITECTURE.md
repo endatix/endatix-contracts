@@ -401,7 +401,7 @@ Stable releases never happen from a push. To cut one:
 1. Actions → **Start Stable Release** ([`release-start.yml`](.github/workflows/release-start.yml)) → choose the bump (major/minor/patch) and optionally a specific canary tag (default: newest). This creates a **draft** GitHub release pinned to that canary's commit, with aggregated notes covering everything since the last stable.
 2. Review and edit the notes in the GitHub UI — no tag or artifacts exist yet. (Deleting the draft abandons the release.)
 3. Click **Publish release** — GitHub creates the `vX.Y.Z` tag and [`release-artifacts.yml`](.github/workflows/release-artifacts.yml) rebuilds at that commit (`promotion: rebuild` — NuGet/npm bake the version into the artifact, so unlike a docker image they can't be digest-retagged) and publishes all artifacts as stable: docker `latest` and the npm `latest` dist-tag move.
-4. The `publish-nuget-org` job in the same workflow then pushes `Endatix.Events.Contracts` to nuget.org. Canaries and hotfix builds never go there. If a job fails, use **Re-run failed jobs**: versions that are already published are skipped.
+4. The `publish-nuget-org` job in the same workflow then pushes `Endatix.Events.Contracts` to nuget.org. Canaries and hotfix builds never go there. If a job fails, use **Re-run failed jobs**: versions that are already published are skipped. That works for 7 days, while the built packages are kept. After that use **Re-run all jobs**, which builds them again. GitHub allows re-runs for 30 days; later, publish a new patch release.
 
 ### Published Packages
 

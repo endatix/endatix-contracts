@@ -18,7 +18,7 @@ public class NugetOrgPackageTests
         using var package = ZipFile.OpenRead(
             Path.Combine(_repositoryRoot, "build", "packages", "nuget", "Endatix.Events.Contracts.nupkg"));
         var privateText = new Regex(
-            $@"api-contracts|<repository|\b[0-9a-f]{{40}}\b|/home/|/Users/|[A-Z]:\\Users|{Regex.Escape(_repositoryRoot)}",
+            $@"api-contracts|github\.com|ghcr\.io|<repository|\b[0-9a-f]{{40}}\b|/home/|/Users/|[A-Z]:\\Users|{Regex.Escape(_repositoryRoot)}",
             RegexOptions.IgnoreCase);
 
         // Act
