@@ -29,6 +29,35 @@ CHANNEL="${RELEASE_CHANNEL:-stable}"
 
 echo "──── Publishing ${VERSION} (${CHANNEL} channel) ────"
 
+echo "──── Checking for older packages with version ${VERSION} ────"
+# The pushes below skip a version that exists, so that a half-finished release can be re-run. A version
+# published before this commit was made has other content, and skipping it would hide that.
+COMMIT_TIME="$(git show -s --format=%ct HEAD)"
+refuse_older() { # <nuget|npm> <package name without scope>
+  local versions older
+  if ! versions="$(GH_TOKEN="$GH_PACKAGES_TOKEN" gh api --paginate "orgs/endatix/packages/$1/$2/versions" 2>&1)"; then
+    if grep -q "HTTP 404" <<< "$versions"; then
+      echo "$1 $2: no package yet"
+      return 0
+    fi
+    echo "$versions" >&2
+    return 1
+  fi
+  older="$(jq -s --arg version "$VERSION" --argjson commit "$COMMIT_TIME" \
+    'add | any(.[]; .name == $version and (.created_at | fromdateiso8601) < $commit)' <<< "$versions")"
+  if [ "$older" = true ]; then
+    echo "::error::$1 $2 ${VERSION} already exists with older content. Delete that version on GitHub Packages, then re-run." >&2
+    return 1
+  fi
+  echo "$1 $2: OK"
+}
+for nupkg in build/packages/nuget/*."${VERSION}".nupkg; do
+  refuse_older nuget "$(basename "$nupkg" ".${VERSION}.nupkg")"
+done
+for tarball in build/packages/npm/*-"${VERSION}".tgz; do
+  refuse_older npm "$(tar -xzOf "$tarball" package/package.json | jq -r '.name | sub("^@[^/]+/"; "")')"
+done
+
 echo "──── Pushing NuGet packages to ${NUGET_SOURCE} ────"
 # Globs are pinned to the release version: release-prepare.sh cleans the output
 # dirs, but never trust a wildcard not to pick up a stale artifact.
@@ -43,7 +72,8 @@ echo "──── Publishing npm package(s) to npm.pkg.github.com ────"
 # Floating dist-tag rule: only the stable channel may own `latest` (npm's
 # default tag). Canaries → `canary`; hotfix prerelease builds → `hotfix`;
 # maintenance releases (stables of an older line) → `maintenance`.
-NPM_TAG_ARGS=()
+# `latest` is spelled out: npm refuses to move it by default when a higher version exists.
+NPM_TAG_ARGS=(--tag latest)
 case "$CHANNEL" in
   canary) NPM_TAG_ARGS=(--tag canary) ;;
   hotfix) NPM_TAG_ARGS=(--tag hotfix) ;;
