@@ -3,8 +3,8 @@
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- Keeps build-machine paths out of the assembly. -->
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <!-- Debug information would put build-machine paths in the assembly. -->
     <DebugType>none</DebugType>
     <Authors>Endatix Team</Authors>
     <Description>The bodies of the events Endatix sends through its message broker, generated from their OpenAPI schemas.</Description>
