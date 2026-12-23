@@ -21,6 +21,13 @@ public static class EventJson
             options.Converters.Add((JsonConverter)Activator.CreateInstance(converterType)!);
         }
 
+        // Without them, fixed lists would silently be written as numbers.
+        if (options.Converters.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "No event converters found in Endatix.Events.Contracts. Exclude the assembly from trimming.");
+        }
+
         options.MakeReadOnly(populateMissingResolver: true);
         return options;
     }

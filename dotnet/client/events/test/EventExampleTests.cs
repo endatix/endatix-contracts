@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using NJsonSchema;
 using NSwag;
 using Xunit;
 
@@ -27,6 +28,21 @@ public class EventExampleTests
         // Assert
         Assert.Empty(errors);
         Assert.NotEmpty(schema.Validate("{}"));
+    }
+
+    [Theory]
+    [MemberData(nameof(EventVersions))]
+    public async Task Schemas_OfEachEventVersion_AreAllUsedByItsBody(string eventVersion)
+    {
+        // Arrange
+        var document = await OpenApiYamlDocument.FromFileAsync(Path.Combine(_specifications, "events", $"{eventVersion}.yaml"));
+        var used = new HashSet<JsonSchema>();
+
+        // Act
+        AddWithReferenced(document.Components.Schemas[SchemaName(eventVersion)], used);
+
+        // Assert: the compatibility check does not see an unused schema.
+        Assert.Empty(document.Components.Schemas.Where(schema => !used.Contains(schema.Value.ActualSchema)).Select(schema => schema.Key));
     }
 
     [Theory]
@@ -81,6 +97,22 @@ public class EventExampleTests
         Assert.Contains($"  {eventVersion}:", asyncApi);
         Assert.Contains($"type: {{ const: {EventType(eventVersion)} }}", asyncApi);
         Assert.Contains(schemaReference, asyncApi);
+    }
+
+    private static void AddWithReferenced(JsonSchema? schema, HashSet<JsonSchema> used)
+    {
+        if (schema is null || !used.Add(schema.ActualSchema))
+        {
+            return;
+        }
+
+        var actual = schema.ActualSchema;
+        JsonSchema?[] children =
+            [.. actual.Properties.Values, .. actual.AllOf, .. actual.AnyOf, .. actual.OneOf, actual.Not, actual.Item, actual.AdditionalPropertiesSchema];
+        foreach (var child in children)
+        {
+            AddWithReferenced(child, used);
+        }
     }
 
     private static string EventType(string eventVersion) => eventVersion[..eventVersion.LastIndexOf('.')];

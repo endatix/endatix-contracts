@@ -15,7 +15,8 @@ using Endatix.Events.Contracts.Model;
 static SubmissionUpdatedV1 ReadData(string json)
 {
     using var message = JsonDocument.Parse(json);
-    return message.RootElement.GetProperty("data").Deserialize<SubmissionUpdatedV1>(EventJson.Options)!;
+    return message.RootElement.GetProperty("data").Deserialize<SubmissionUpdatedV1>(EventJson.Options)
+        ?? throw new JsonException("The message has no data.");
 }
 ```
 
