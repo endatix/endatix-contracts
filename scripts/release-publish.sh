@@ -32,6 +32,7 @@ echo "──── Publishing ${VERSION} (${CHANNEL} channel) ────"
 echo "──── Checking for older packages with version ${VERSION} ────"
 # The pushes below skip a version that exists, so that a half-finished release can be re-run. A version
 # published before this commit was made has other content, and skipping it would hide that.
+# Not caught: a version published later than this commit, but from another commit.
 COMMIT_TIME="$(git show -s --format=%ct HEAD)"
 refuse_older() { # <nuget|npm> <package name without scope>
   local versions older

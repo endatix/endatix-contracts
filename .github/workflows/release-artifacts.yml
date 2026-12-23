@@ -78,6 +78,9 @@ jobs:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
+          if curl -fs -o /dev/null "https://api.nuget.org/v3-flatcontainer/endatix.contracts/${TAG#v}/endatix.contracts.nuspec"; then
+            echo "::warning::Endatix.Contracts ${TAG#v} is already on nuget.org and stays as it is. A correction needs a new version."
+          fi
           dotnet nuget push "packages/Endatix.Contracts.${TAG#v}.nupkg" \
             -k "$NUGET_API_KEY" \
             -s https://api.nuget.org/v3/index.json \

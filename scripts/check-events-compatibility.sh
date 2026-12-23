@@ -41,7 +41,7 @@ elif [ $# -eq 0 ]; then
   TAG="$(git tag --merged HEAD --no-contains HEAD --sort=-v:refname | stable_tags | sed -n 1p)"
   if [ -z "$TAG" ]; then
     # Either there is no earlier stable release, or this clone lacks its tag or history.
-    REMOTE_TAGS="$(git ls-remote --tags origin)"
+    REMOTE_TAGS="$(git ls-remote --tags origin)" || REMOTE_TAGS="refs/tags/v0.0.0" # unknown counts as missing
     MISSING="$(stable_tags <<< "$REMOTE_TAGS" | grep -vxF -f <(git tag) || true)"
     if [ -n "$MISSING" ] || [ "$(git rev-parse --is-shallow-repository)" = true ]; then
       echo "This clone lacks release tags or history. Run: git fetch --unshallow --tags (in a full clone: git fetch --tags)." >&2

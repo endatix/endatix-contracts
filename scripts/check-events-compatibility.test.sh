@@ -60,3 +60,7 @@ git -C "$WORK/clone" fetch -q --tags
 expect_without_base 0 build-of-the-first-stable-release "$WORK/clone"
 git clone -q --depth 1 --branch v1.0.0 "file://$REMOTE" "$WORK/shallow" 2> /dev/null
 expect_without_base 1 shallow-clone "$WORK/shallow"
+git -C "$WORK/clone" tag -d v1.0.0 > /dev/null
+git -C "$WORK/clone" remote set-url origin "$WORK/missing"
+expect_without_base 1 remote-not-reachable "$WORK/clone"
+grep -q "git fetch" "$WORK/output"
