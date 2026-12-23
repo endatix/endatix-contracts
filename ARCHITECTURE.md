@@ -215,7 +215,7 @@ If there is already a Kotlin/dotnet leaf for the API but no TypeScript leaf yet,
 
 ## Platform Events
 
-The events Endatix sends through its message broker are CloudEvents 1.0 JSON messages. This repo defines the `data` of each event version and generates the C# types in `Endatix.Events.Contracts`.
+The events Endatix sends through its message broker are CloudEvents 1.0 JSON messages. This repo defines the `data` of each event version and generates the C# types in the package `Endatix.Contracts`, namespace `Endatix.Contracts.Events`.
 
 | File | Content |
 |------|---------|
@@ -384,7 +384,7 @@ The release machinery is centralized in **[endatix/release-workflows](https://gi
 
 ### Every PR — build validation (shared pipeline, non-main path)
 
-The shared pipeline runs [`scripts/release-prepare.sh`](scripts/release-prepare.sh) at the throwaway version `0.0.0-ci`: validates all OpenAPI specs, generates all code (C# server/client + TypeScript), compiles, packs `.nupkg`/`.tgz`, builds the Swagger UI docker image, and packages the Helm chart (JDK 21 + .NET 8 SDK on the runner; Node is provisioned by the Gradle node plugin). Nothing is published.
+The shared pipeline runs [`scripts/release-prepare.sh`](scripts/release-prepare.sh) at the throwaway version `0.0.0-ci`: validates all OpenAPI specs, generates all code (C# server/client + TypeScript), compiles, packs `.nupkg`/`.tgz`, builds the Swagger UI docker image, and packages the Helm chart (JDK 21 + .NET 10 SDK on the runner; Node is provisioned by the Gradle node plugin). Nothing is published.
 
 Each event builds exactly once: on PRs via this validation path, on pushes to `main` inside the canary release (its prepare step *is* the build — a broken build fails the release before any tag or artifact exists). The job's `GITHUB_TOKEN` is read-only for repo contents.
 
@@ -401,16 +401,17 @@ Stable releases never happen from a push. To cut one:
 1. Actions → **Start Stable Release** ([`release-start.yml`](.github/workflows/release-start.yml)) → choose the bump (major/minor/patch) and optionally a specific canary tag (default: newest). This creates a **draft** GitHub release pinned to that canary's commit, with aggregated notes covering everything since the last stable.
 2. Review and edit the notes in the GitHub UI — no tag or artifacts exist yet. (Deleting the draft abandons the release.)
 3. Click **Publish release** — GitHub creates the `vX.Y.Z` tag and [`release-artifacts.yml`](.github/workflows/release-artifacts.yml) rebuilds at that commit (`promotion: rebuild` — NuGet/npm bake the version into the artifact, so unlike a docker image they can't be digest-retagged) and publishes all artifacts as stable: docker `latest` and the npm `latest` dist-tag move.
+4. The `publish-nuget-org` job in the same workflow pushes `Endatix.Contracts` to nuget.org, and no other package. It is off until that package has its own version. Canaries and hotfix builds never go there. If a job fails, use **Re-run failed jobs**: versions that are already published are skipped. That works for 7 days, while the built packages are kept. After that use **Re-run all jobs**, which builds them again. GitHub allows re-runs for 30 days; later, publish a new patch release.
 
 ### Published Packages
 
-All packages live in **GitHub Packages** under the `endatix` org:
+All packages live in **GitHub Packages** under the `endatix` org. Stable versions of `Endatix.Contracts` will also go to nuget.org once it has its own version:
 
 | Package                                   | Registry |
 |-------------------------------------------|----------|
 | `Endatix.Api.Server.Contract` (NuGet)     | `nuget.pkg.github.com/endatix` |
 | `Endatix.Api.Client` (NuGet)              | `nuget.pkg.github.com/endatix` |
-| `Endatix.Events.Contracts` (NuGet)        | `nuget.pkg.github.com/endatix` |
+| `Endatix.Contracts` (NuGet)               | `nuget.pkg.github.com/endatix` |
 | `@endatix/api-client` (npm)               | `npm.pkg.github.com` |
 | `ghcr.io/endatix/api-contracts` (Docker)  | GitHub Container Registry |
 | `oci://ghcr.io/endatix/charts/endatix-contracts` (Helm) | GitHub Container Registry (OCI) |
@@ -444,7 +445,7 @@ GHCR images/charts are anonymously pullable when public. **NuGet and npm downloa
 |--------|----------|
 | `ENDATIX_PROJECT_AUTOMATIONS_APP_ID` / `ENDATIX_PROJECT_AUTOMATIONS_PRIVATE_KEY` | GitHub App token for tags/releases |
 
-All package pushes use the workflow's own `GITHUB_TOKEN` — no registry secrets needed.
+Pushes to GitHub Packages use the workflow's own `GITHUB_TOKEN`. The nuget.org push uses a short-lived key from trusted publishing; the repository secret `ENDATIX_NUGET_ORG_USERNAME` holds the nuget.org profile name for that login. No registry key is stored.
 
 ### Hotfixes
 
@@ -485,7 +486,7 @@ Defined in [`buildSrc/.../Defaults.java`](buildSrc/src/main/java/com/endatix/gra
 
 ## Build Validation Docker Image
 
-`Dockerfile.build` provides a self-contained environment with all build tools pre-installed (JDK 21, .NET 8 SDK). It's intended for local validation — no need to install anything on the host machine except Docker. (CI installs its tools directly via `setup-java`/`setup-dotnet`; it does not use this image.)
+`Dockerfile.build` provides a self-contained environment with all build tools pre-installed (JDK 21, .NET 10 SDK). It's intended for local validation — no need to install anything on the host machine except Docker. (CI installs its tools directly via `setup-java`/`setup-dotnet`; it does not use this image.)
 
 > Node.js is intentionally **excluded** from this image. The `com.github.node-gradle.node` Gradle plugin downloads Node automatically. If you need to run npm commands manually inside the container, install Node from the shell.
 

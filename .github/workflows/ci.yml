@@ -47,5 +47,5 @@ jobs:
     with:
       docker-image: ghcr.io/endatix/api-contracts
       java-version: "21" # release-prepare.sh runs Gradle (Node comes from the Gradle node plugin)
-      dotnet-version: "8.x" # generated contracts target net8.0
+      dotnet-version: "10.x" # also builds the API packages, which target net8.0
     secrets: inherit

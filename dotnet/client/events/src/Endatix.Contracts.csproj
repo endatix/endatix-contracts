@@ -3,20 +3,22 @@
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- Keeps build-machine paths and the commit of this private repo out of the assembly. -->
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Debug information would put build-machine paths in the assembly. -->
     <DebugType>none</DebugType>
     <Authors>Endatix Team</Authors>
-    <Description>The bodies of the events Endatix sends through its message broker, generated from their OpenAPI schemas.</Description>
+    <Description>Contracts for integrating with Endatix: the bodies of the events it sends through its message broker, generated from their OpenAPI schemas.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://endatix.com</PackageProjectUrl>
+    <PackageTags>endatix;contracts;events;cloudevents</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="EventJson.cs" />
-    <Compile Include="../build/generated/src/Endatix.Events.Contracts/**/*.cs" />
-    <None Include="README.md" Pack="true" PackagePath="/" />
+    <Compile Include="../build/generated/src/Endatix.Contracts/**/*.cs" />
+    <None Include="README.md;icon.png" Pack="true" PackagePath="/" />
     <None Include="../../../../specifications/events*.yaml" Pack="true" PackagePath="specifications/" />
     <None Include="../../../../specifications/events/**" Pack="true" PackagePath="specifications/events/" />
   </ItemGroup>

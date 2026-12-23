@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Endatix.Events.Contracts;
+namespace Endatix.Contracts.Events;
 
 /// <summary>JSON settings for reading and writing event bodies.</summary>
 public static class EventJson
@@ -25,7 +25,7 @@ public static class EventJson
         if (options.Converters.Count == 0)
         {
             throw new InvalidOperationException(
-                "No event converters found in Endatix.Events.Contracts. Exclude the assembly from trimming.");
+                "No event converters found in Endatix.Contracts. Exclude the assembly from trimming.");
         }
 
         options.MakeReadOnly(populateMissingResolver: true);

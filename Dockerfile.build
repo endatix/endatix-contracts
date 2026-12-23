@@ -2,14 +2,14 @@
 # Build validation image for Endatix.Contract
 #
 # Contains all tools needed to run `./gradlew build` end-to-end:
-#   JDK 21, .NET 8 SDK, Gradle wrapper.
+#   JDK 21, .NET 10 SDK, Gradle wrapper.
 #
 # Usage:
 #   docker build -f Dockerfile.build -t endatix-contract-builder .
 #   docker run --rm endatix-contract-builder ./gradlew build
 # ═══════════════════════════════════════════════════════════════════════════
 
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS base
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS base
 
 # ── JDK 21 (Eclipse Temurin) ────────────────────────────────────────────
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -3,8 +3,6 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
-    <!-- Lets a machine that has only a newer runtime run the tests. -->
-    <RollForward>Major</RollForward>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../src/Endatix.Events.Contracts.csproj" />
+    <ProjectReference Include="../src/Endatix.Contracts.csproj" />
     <Compile Include="../build/generated-test/src/**/*.cs" LinkBase="Generated" />
     <None Include="../../../../specifications/events*.yaml" LinkBase="specifications" CopyToOutputDirectory="Always" />
     <None Include="../../../../specifications/events/**" LinkBase="specifications/events" CopyToOutputDirectory="Always" />
