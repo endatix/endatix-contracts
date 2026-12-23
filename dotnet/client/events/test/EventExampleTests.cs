@@ -1,10 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Endatix.Contracts.Events;
 using NJsonSchema;
 using NSwag;
 using Xunit;
 
-namespace Endatix.Events.Contracts.Tests;
+namespace Endatix.Contracts.Tests;
 
 public class EventExampleTests
 {
@@ -71,7 +72,7 @@ public class EventExampleTests
     public async Task Example_ReadAndWrittenBack_StaysTheSame(string eventVersion)
     {
         // Arrange
-        var bodyType = typeof(EventJson).Assembly.GetType($"Endatix.Events.Contracts.Model.{SchemaName(eventVersion)}", throwOnError: true)!;
+        var bodyType = typeof(EventJson).Assembly.GetType($"Endatix.Contracts.Events.{SchemaName(eventVersion)}", throwOnError: true)!;
         var data = (await ReadExampleAsync(eventVersion))["data"]!;
 
         // Act

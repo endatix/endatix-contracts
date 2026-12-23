@@ -1,6 +1,6 @@
-# Endatix.Events.Contracts
+# Endatix.Contracts
 
-C# types for the `data` of the events Endatix sends through its message broker. Messages are
+Contracts for integrating with Endatix. `Endatix.Contracts.Events` holds C# types for the `data` of the events Endatix sends through its message broker. Messages are
 CloudEvents 1.0 JSON. The YAML schemas and an example of each message are in the package's
 `specifications/` folder.
 
@@ -10,8 +10,7 @@ the schema; the file is not served at that address yet. Then read `data` with
 
 ```csharp
 using System.Text.Json;
-using Endatix.Events.Contracts;
-using Endatix.Events.Contracts.Model;
+using Endatix.Contracts.Events;
 
 static SubmissionUpdatedV1 ReadData(string json)
 {

@@ -3,8 +3,8 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 plugins { id 'endatix.openapi-codegen' }
 
 openapi {
-    packageName.set('Endatix.Events.Contracts')
-    configOptions.set([library: 'generichost'])
+    packageName.set('Endatix.Contracts')
+    configOptions.set([library: 'generichost', targetFramework: 'net10.0'])
 }
 
 def modelsOnly = [models: '', modelDocs: 'false', modelTests: 'false', supportingFiles: 'Option.cs']
@@ -18,6 +18,7 @@ def versionArg = "-p:Version=${project.version}"
 }
 
 tasks.named('generate') {
+    modelPackage.set('Events') // the namespace under packageName: Endatix.Contracts.Events
     globalProperties.set(modelsOnly)
     cleanupOutput.set(true)
 }
@@ -40,7 +41,7 @@ tasks.register('generateTestModels', GenerateTask) {
     globalProperties.set(modelsOnly)
     cleanupOutput.set(true)
     configOptions.set(tasks.named('generate', GenerateTask).flatMap { it.configOptions }.map {
-        it + [packageName: 'Endatix.Events.Contracts.Tests.Generated']
+        it + [packageName: 'Endatix.Contracts.Tests.Generated']
     })
 }
 

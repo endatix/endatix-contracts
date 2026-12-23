@@ -33,7 +33,7 @@ The repository uses a **Gradle-based build system** with convention-over-configu
 - **Helm**: Deployment chart (`helm package`)
 
 **Builder image** (`Dockerfile.build`):
-A self-contained Docker image with JDK 21 and .NET 8, and all tools pre-installed. Published to `endatix.azurecr.io/endatix-contract-builder` by `.github/workflows/publish-builder-image.yml`.
+A self-contained Docker image with JDK 21 and .NET 10, and all tools pre-installed. Published to `endatix.azurecr.io/endatix-contract-builder` by `.github/workflows/publish-builder-image.yml`.
 The main CI pipeline runs inside this container image.
 Node.js is **not** in the builder image — the Gradle node plugin downloads it automatically.
 For local use:

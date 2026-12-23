@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Endatix.Events.Contracts.Model;
-using Endatix.Events.Contracts.Tests.Generated.Model;
+using Endatix.Contracts.Events;
+using Endatix.Contracts.Tests.Generated.Model;
 using Xunit;
 
-namespace Endatix.Events.Contracts.Tests;
+namespace Endatix.Contracts.Tests;
 
 public class EventReadingTests
 {
