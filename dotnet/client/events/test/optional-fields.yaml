@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: Optional event fields
+  description: No event has an optional field yet. This pins how the generated models read one.
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    OptionalFields:
+      type: object
+      properties:
+        note:
+          type: string
+        source:
+          $ref: '#/components/schemas/Source'
+    Source:
+      type: string
+      enum: [hub, api]

@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: submission.updated, version 1
+  version: 1.0.0
+components:
+  schemas:
+    SubmissionUpdatedV1:
+      type: object
+      description: >-
+        A completed submission changed, or a submission was marked as test or as real. Read the
+        submission through the API for its current data.
+      required: [formId, submissionId, changes]
+      properties:
+        formId:
+          type: string
+          pattern: '^[1-9][0-9]{0,18}$'
+          description: The form the submission belongs to. A 64-bit number written as a string.
+        submissionId:
+          type: string
+          pattern: '^[1-9][0-9]{0,18}$'
+          description: The submission that changed. A 64-bit number written as a string.
+        changes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: What changed, each kind once and in no particular order.
+          items:
+            $ref: '#/components/schemas/SubmissionUpdatedV1Change'
+    SubmissionUpdatedV1Change:
+      type: string
+      description: >-
+        answers: the respondent's answers. metadata: the submission's metadata. definition: the form
+        version the submission belongs to. submitter: who submitted it. test: the submission was
+        marked as test or as real, and its data did not change.
+      enum: [answers, metadata, definition, submitter, test]

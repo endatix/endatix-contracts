@@ -13,6 +13,7 @@ The contracts serve as the source of truth for communication between Endatix ser
 
 **Active specs** in `specifications/`:
 - `endatix-api.yaml`: REST API for the Endatix service
+- `events-api.yaml`, `events/`: the events sent through the message broker. Read `ARCHITECTURE.md` → Platform Events before adding or changing one
 - `common/errors.yaml`: Shared error response schema (`ServerErrorResponse`)
 - `common/pagination.yaml`: Shared pagination schema (`PaginationMeta`) and query parameters
 

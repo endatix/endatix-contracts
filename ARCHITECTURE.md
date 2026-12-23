@@ -36,6 +36,9 @@ The custom plugin lives in [`buildSrc/`](buildSrc/) and is implemented in plain 
 │
 ├── specifications/                         ← All API specifications
 │   ├── endatix-api.yaml                    ← Active OpenAPI YAML spec
+│   ├── events-api.yaml                     ← Lists the platform events (see Platform Events)
+│   ├── events-asyncapi.yaml                ← The same events for AsyncAPI viewers
+│   ├── events/                             ← Schema and example of each event version
 │   └── common/                             ← Shared $ref components
 │       ├── errors.yaml
 │       └── pagination.yaml
@@ -46,6 +49,7 @@ The custom plugin lives in [`buildSrc/`](buildSrc/) and is implemented in plain 
 │
 ├── dotnet/
 │   ├── client/{endatix}/build.gradle       ← Each: 1–3-line leaf
+│   ├── client/events/                      ← Event models: own project file and tests
 │   └── server/{endatix}/build.gradle
 │
 ├── typescript/
@@ -208,6 +212,37 @@ That's it. The aggregators (`generateAll`, `validateAllSpecs`, `generateAllTypes
 
 If there is already a Kotlin/dotnet leaf for the API but no TypeScript leaf yet, you only need steps 2 (TypeScript leaf only) and 3 (`typescript:client:${apiName}` include only) from the section above.
 
+## Platform Events
+
+The events Endatix sends through its message broker are CloudEvents 1.0 JSON messages. This repo defines the `data` of each event version and generates the C# types in `Endatix.Events.Contracts`.
+
+| File | Content |
+|------|---------|
+| `specifications/events-api.yaml` | One entry per event version, named by the CloudEvents `type` and the version |
+| `specifications/events/<type>.v<N>.yaml` | The schemas of that version |
+| `specifications/events/<type>.v<N>.example.json` | A full example message |
+| `specifications/events-asyncapi.yaml` | Refers to the same schemas and examples, for AsyncAPI viewers |
+
+The entries sit under `paths` although no HTTP endpoint exists. OpenAPI 3.1 has `webhooks` for this, but with 3.1 the generator copies schemas from other files into the referring type, and the fixed lists lose their own C# type and converter. A document with schemas only would generate the same code, but API comparison tools compare what `paths` uses.
+
+The leaf `:dotnet:client:events` generates models only. It has its own project file because the generated one depends on the HTTP client packages. Its `check` task tests that each example matches its schema and that the generated types refuse invalid messages.
+
+### Rules
+
+- A body holds ids and simple non-personal facts. Never answers, names or email addresses.
+- Ids are strings.
+- A published version only changes in ways that keep its consumers working. Adding an optional field is allowed. Removing, renaming, retyping or requiring a field, or adding a value to a fixed list, needs a new version.
+
+### Adding an event
+
+1. Create `specifications/events/<type>.v1.yaml`. Name the schema after the file: `submission.updated.v1` becomes `SubmissionUpdatedV1`. Give each fixed list its own schema with the same prefix; a list written inline gets no converter.
+2. Add the example next to it, and an entry in `events-api.yaml` and in `events-asyncapi.yaml`.
+3. Run `./gradlew :dotnet:client:events:build`.
+
+### Changing an event
+
+Add an optional field to the version's file and to its example. For anything else, copy the files to the next version, rename the schemas, and add the new version next to the old one. Keep the old version while a consumer reads it.
+
 ## Per-Leaf Overrides
 
 Leaves expose a typed extension for fine-grained customization:
@@ -366,6 +401,7 @@ All packages live in **GitHub Packages** under the `endatix` org:
 |-------------------------------------------|----------|
 | `Endatix.Api.Server.Contract` (NuGet)     | `nuget.pkg.github.com/endatix` |
 | `Endatix.Api.Client` (NuGet)              | `nuget.pkg.github.com/endatix` |
+| `Endatix.Events.Contracts` (NuGet)        | `nuget.pkg.github.com/endatix` |
 | `@endatix/api-client` (npm)               | `npm.pkg.github.com` |
 | `ghcr.io/endatix/api-contracts` (Docker)  | GitHub Container Registry |
 | `oci://ghcr.io/endatix/charts/endatix-contracts` (Helm) | GitHub Container Registry (OCI) |

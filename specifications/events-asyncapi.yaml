@@ -1,0 +1,43 @@
+asyncapi: 3.0.0
+info:
+  title: Endatix platform events
+  version: 1.0.0
+  description: >-
+    For browsing. The events are defined in the files under events/; this file only refers to them.
+defaultContentType: application/cloudevents+json
+channels:
+  submission.updated:
+    address: submission.updated
+    messages:
+      submission.updated.v1:
+        payload:
+          allOf:
+            - $ref: '#/components/schemas/CloudEvent'
+            - type: object
+              properties:
+                data:
+                  $ref: './events/submission.updated.v1.yaml#/components/schemas/SubmissionUpdatedV1'
+        examples:
+          - payload:
+              $ref: './events/submission.updated.v1.example.json'
+operations:
+  sendSubmissionUpdated:
+    action: send
+    channel:
+      $ref: '#/channels/submission.updated'
+components:
+  schemas:
+    CloudEvent:
+      type: object
+      required: [specversion, id, source, type, time, datacontenttype, dataschema, data]
+      properties:
+        specversion: { const: '1.0' }
+        id: { type: string, minLength: 1, description: The same each time one event is delivered. }
+        source: { type: string, format: uri-reference }
+        type: { type: string }
+        time: { type: string, format: date-time }
+        datacontenttype: { const: application/json }
+        dataschema: { type: string, format: uri, description: Ends with the event name and version. }
+        tenantid: { type: string, description: The tenant the event belongs to. }
+        traceparent: { type: string, description: W3C trace context of the change behind the event. }
+        data: { type: object }
