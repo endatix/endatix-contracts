@@ -52,11 +52,11 @@ jobs:
       - name: 🔎 Check the package
         env:
           TAG: ${{ github.event.release.tag_name }}
-          NUGET_ORG_USERNAME: ${{ vars.ENDATIX_NUGET_ORG_USERNAME }}
+          NUGET_ORG_USERNAME: ${{ secrets.ENDATIX_NUGET_ORG_USERNAME }}
         run: |
           set -euo pipefail
           if [ -z "$NUGET_ORG_USERNAME" ]; then
-            echo "::error::The repository variable ENDATIX_NUGET_ORG_USERNAME is not set" >&2
+            echo "::error::The repository secret ENDATIX_NUGET_ORG_USERNAME is not set" >&2
             exit 1
           fi
           VERSION="${TAG#v}"
@@ -73,7 +73,7 @@ jobs:
         id: nuget-login
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
-          user: ${{ vars.ENDATIX_NUGET_ORG_USERNAME }} # the profile name of the policy creator, not the organization
+          user: ${{ secrets.ENDATIX_NUGET_ORG_USERNAME }} # the profile name of the policy creator, not the organization
 
       - name: 🚀 Push to nuget.org
         env:

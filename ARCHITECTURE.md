@@ -445,7 +445,7 @@ GHCR images/charts are anonymously pullable when public. **NuGet and npm downloa
 |--------|----------|
 | `ENDATIX_PROJECT_AUTOMATIONS_APP_ID` / `ENDATIX_PROJECT_AUTOMATIONS_PRIVATE_KEY` | GitHub App token for tags/releases |
 
-Pushes to GitHub Packages use the workflow's own `GITHUB_TOKEN`. The nuget.org push uses a short-lived key from trusted publishing; the repository variable `ENDATIX_NUGET_ORG_USERNAME` holds the nuget.org profile name for that login. No registry key is stored.
+Pushes to GitHub Packages use the workflow's own `GITHUB_TOKEN`. The nuget.org push uses a short-lived key from trusted publishing; the repository secret `ENDATIX_NUGET_ORG_USERNAME` holds the nuget.org profile name for that login. No registry key is stored.
 
 ### Hotfixes
 
