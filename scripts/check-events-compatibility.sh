@@ -16,6 +16,8 @@ TOOL_DIR="${ROOT}/build/tools/oasdiff-${OASDIFF_VERSION}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
+stable_tags() { sed -nE 's#^(.*refs/tags/)?(v[0-9]+\.[0-9]+\.[0-9]+)$#\2#p'; }
+
 install_oasdiff() {
   local platform sha
   platform="$(uname -s)_$(uname -m)"
@@ -36,11 +38,17 @@ if [ $# -eq 2 ]; then
 elif [ $# -eq 0 ]; then
   cd "$ROOT"
   # A release build runs on its own tag, so a tag on this commit is not the previous release.
-  TAG="$(git tag --list 'v*' --merged HEAD --no-contains HEAD --sort=-v:refname |
-    sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/{p;q;}')"
+  TAG="$(git tag --merged HEAD --no-contains HEAD --sort=-v:refname | stable_tags | sed -n 1p)"
   if [ -z "$TAG" ]; then
-    echo "No stable release tag found. Fetch the full history and tags (git fetch --unshallow --tags)." >&2
-    exit 1
+    # Either there is no earlier stable release, or this clone lacks its tag or history.
+    REMOTE_TAGS="$(git ls-remote --tags origin)" || REMOTE_TAGS="refs/tags/v0.0.0" # unknown counts as missing
+    MISSING="$(stable_tags <<< "$REMOTE_TAGS" | grep -vxF -f <(git tag) || true)"
+    if [ -n "$MISSING" ] || [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+      echo "This clone lacks release tags or history. Run: git fetch --unshallow --tags (in a full clone: git fetch --tags)." >&2
+      exit 1
+    fi
+    echo "Events compatibility: skipped, there is no stable release before this commit."
+    exit 0
   fi
   if ! git cat-file -e "${TAG}:${SPEC}" 2>/dev/null; then
     echo "Events compatibility: skipped, ${TAG} has no ${SPEC}."

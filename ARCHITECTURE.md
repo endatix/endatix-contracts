@@ -236,7 +236,7 @@ The leaf `:dotnet:client:events` generates models only. It has its own project f
 - Ids are strings.
 - A published version only changes in ways that keep its consumers working. Adding an optional field is allowed. Removing, renaming, retyping or requiring a field, or adding a value to a fixed list, needs a new version.
 
-[`scripts/check-events-compatibility.sh`](scripts/check-events-compatibility.sh) enforces the last rule against the last stable release. `release-prepare.sh` runs it on every PR and release; `./gradlew build` does not. It uses [oasdiff](https://github.com/oasdiff/oasdiff), pinned by version and checksum.
+[`scripts/check-events-compatibility.sh`](scripts/check-events-compatibility.sh) enforces the last rule against the last stable release, and is skipped when there is none. `release-prepare.sh` runs it on every PR and release; `./gradlew build` does not. It uses [oasdiff](https://github.com/oasdiff/oasdiff), pinned by version and checksum.
 
 ### Adding an event
 
@@ -401,17 +401,17 @@ Stable releases never happen from a push. To cut one:
 1. Actions → **Start Stable Release** ([`release-start.yml`](.github/workflows/release-start.yml)) → choose the bump (major/minor/patch) and optionally a specific canary tag (default: newest). This creates a **draft** GitHub release pinned to that canary's commit, with aggregated notes covering everything since the last stable.
 2. Review and edit the notes in the GitHub UI — no tag or artifacts exist yet. (Deleting the draft abandons the release.)
 3. Click **Publish release** — GitHub creates the `vX.Y.Z` tag and [`release-artifacts.yml`](.github/workflows/release-artifacts.yml) rebuilds at that commit (`promotion: rebuild` — NuGet/npm bake the version into the artifact, so unlike a docker image they can't be digest-retagged) and publishes all artifacts as stable: docker `latest` and the npm `latest` dist-tag move.
-4. The `publish-nuget-org` job in the same workflow pushes `Endatix.Contracts` to nuget.org, and no other package. It is off until that package has its own version. Canaries and hotfix builds never go there. If a job fails, use **Re-run failed jobs**: versions that are already published are skipped. That works for 7 days, while the built packages are kept. After that use **Re-run all jobs**, which builds them again. GitHub allows re-runs for 30 days; later, publish a new patch release.
+4. The `publish-nuget-org` job in the same workflow pushes `Endatix.Contracts` to nuget.org, and no other package. A version on nuget.org is final: it can be unlisted but not deleted or replaced, so a correction needs a new patch release. Canaries and hotfix builds never go there. If a job fails, use **Re-run failed jobs**: versions that are already published are skipped, unless one on GitHub Packages is older than the released commit: then the release stops and names the version to delete. That works for 7 days, while the built packages are kept. After that use **Re-run all jobs**, which builds them again. GitHub allows re-runs for 30 days; later, publish a new patch release.
 
 ### Published Packages
 
-All packages live in **GitHub Packages** under the `endatix` org. Stable versions of `Endatix.Contracts` will also go to nuget.org once it has its own version:
+All packages live in **GitHub Packages** under the `endatix` org:
 
 | Package                                   | Registry |
 |-------------------------------------------|----------|
 | `Endatix.Api.Server.Contract` (NuGet)     | `nuget.pkg.github.com/endatix` |
 | `Endatix.Api.Client` (NuGet)              | `nuget.pkg.github.com/endatix` |
-| `Endatix.Contracts` (NuGet)               | `nuget.pkg.github.com/endatix` |
+| `Endatix.Contracts` (NuGet)               | `nuget.pkg.github.com/endatix`, stable versions also on nuget.org |
 | `@endatix/api-client` (npm)               | `npm.pkg.github.com` |
 | `ghcr.io/endatix/api-contracts` (Docker)  | GitHub Container Registry |
 | `oci://ghcr.io/endatix/charts/endatix-contracts` (Helm) | GitHub Container Registry (OCI) |
@@ -453,6 +453,7 @@ Each maintenance line gets **one long-lived branch `hotfix/X.Y.x`**, cut from th
 
 ### Versioning
 
+- **One version for everything**: every release publishes all packages, the image and the chart under the same version, so a change to any one of them raises the version of all. A new version of `Endatix.Contracts` does not mean that an event changed.
 - **Canary**: every push to `main` publishes `<last stable + patch>-canary.<N>` (e.g. `2.1.1-canary.3` after `v2.1.0`), N derived from existing tags. A canary version names the release it's *heading toward*, which is why it's based on the next patch — semver orders `2.1.0 < 2.1.1-canary.1 < 2.1.1`.
 - **Stable**: the bump (major/minor/patch) is chosen by the human starting the release in the **Start Stable Release** workflow — commit messages never trigger or size a release.
 - Conventional Commit style (`feat:`, `fix:`, …) is still used for the generated draft release notes — non-conforming messages land in an "Other Changes" section for the reviewer to prune. Squash-merge PRs so each change is one conventional commit (a merge commit reusing a `feat:`-style PR title would double-count in the notes).
