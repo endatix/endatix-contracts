@@ -11,7 +11,7 @@ VERSION="${1:?usage: release-prepare.sh <version>}"
 # The gating CI build step already packed artifacts at the DEFAULT version into
 # these directories. Clean them so the publish step only ever sees packages
 # stamped with the release version (a stale 0.1.0 next to the new one would get
-# pushed too — that's exactly what happened in the v1.0.0 release).
+# pushed too).
 rm -rf build/packages/nuget build/packages/npm build/packages/helm
 
 echo "──── Checking events compatibility ────"

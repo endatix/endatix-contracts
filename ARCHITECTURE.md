@@ -392,8 +392,11 @@ Each event builds exactly once: on PRs via this validation path, on pushes to `m
 
 On main, the shared pipeline switches to release mode: semantic-release (config lives in release-workflows) computes the next canary from existing tags — dense numbering (`.1, .2, .3 …`), collision-free, re-runs on the same commit release nothing, resets after each stable. It then runs the repo's release scripts:
 1. **prepare** — [`scripts/release-prepare.sh`](scripts/release-prepare.sh): `./gradlew build -Pversion=<next>` (repacks all packages with the release version), `docker build` tagged `<next>` and `latest`, and `helm package` at chart/app version `<next>`.
-2. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`. On the canary channel (`RELEASE_CHANNEL=canary`) npm gets the `canary` dist-tag and the docker `latest` tag does **not** move.
-3. **git tag + GitHub prerelease** — written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
+2. **git tag** — written with a short-lived GitHub App installation token (the job token stays read-only for repo contents).
+3. **publish** — [`scripts/release-publish.sh`](scripts/release-publish.sh): everything goes to **GitHub Packages** with the job token (`packages:write`) as the single credential — `dotnet nuget push` → `nuget.pkg.github.com`, `npm publish` → `npm.pkg.github.com`, `docker push` + `helm push` → `ghcr.io`. On the canary channel (`RELEASE_CHANNEL=canary`) npm gets the `canary` dist-tag and the docker `latest` tag does **not** move.
+4. **GitHub prerelease** — written with the same App token.
+
+If **publish** fails, some artifacts of that version are missing, and a re-run publishes nothing, because the tag exists. The next merge to `main` publishes a complete canary.
 
 ### Stable (`vX.Y.Z`) — manual, human-reviewed
 
